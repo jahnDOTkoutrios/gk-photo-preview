@@ -84,9 +84,56 @@ function move(items,from,to){
   edit(()=>items.splice(to,0,...items.splice(from,1)))
   render()
 }
+// The whole tile supports desktop drag. Pointer capture on the grip also
+// works on touch screens while the rest of the grid scrolls normally.
+function startSort(e,tile,items,from){
+  if(!e.isPrimary||e.button!==0||working)return
+  e.preventDefault()
+  const grip=e.currentTarget, startX=e.clientX,startY=e.clientY
+  let to=from,ghost,frame,x=startX,y=startY
+  grip.setPointerCapture(e.pointerId)
+  tile.draggable=false
+  const paint=()=>{
+    const dy=y<100?-12:y>innerHeight-90?12:0
+    if(dy)window.scrollBy(0,dy)
+    const over=document.elementFromPoint(x,y)?.closest('.tile')
+    for(const child of grid.children)child.classList.remove('target','after')
+    to=over?[...grid.children].indexOf(over):from
+    if(to>=0&&to!==from)over.classList.add(from<to?'after':'target')
+    ghost.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'
+    frame=dy?requestAnimationFrame(paint):null
+  }
+  grip.onpointermove=event=>{
+    x=event.clientX;y=event.clientY
+    if(!ghost){
+      if(Math.hypot(x-startX,y-startY)<5)return
+      ghost=tile.querySelector('img').cloneNode()
+      ghost.className='moving'
+      ghost.loading='eager'
+      document.body.append(ghost)
+      tile.classList.add('dragged')
+    }
+    cancelAnimationFrame(frame);paint()
+  }
+  const finish=event=>{
+    cancelAnimationFrame(frame)
+    grip.onpointermove=grip.onpointerup=grip.onlostpointercapture=null
+    tile.draggable=true
+    ghost?.remove()
+    for(const child of grid.children)child.classList.remove('target','after','dragged')
+    if(!ghost)return
+    tile.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation()},{once:true,capture:true,signal:AbortSignal.timeout(350)})
+    if(event.type==='pointerup'&&to>=0&&to!==from){
+      selected=items[from].id
+      move(items,from,to)
+    }
+  }
+  grip.onpointerup=grip.onlostpointercapture=finish
+}
 function choose(p,id){
   selected=id
   choices($('#place'),p.images.length,p.images.findIndex(i=>i.id===selected))
+  $('#describe').textContent=p.images.find(i=>i.id===id)?.alt?'Alt-Text bearbeiten':'Alt-Text'
   $('#cover').disabled=p.cover===selected
   $('#cover').textContent=p.cover===selected?'Titelbild':'Als Titelbild'
   $('#remove').disabled=p.images.length===1
@@ -121,7 +168,12 @@ function render(){
     name.textContent=p?String(n+1).padStart(2,'0'):item.title
     note.textContent=p?(p.cover===item.id?'Titelbild':''):item.images.length+(item.images.length===1?' Bild':' Bilder')
     meta.className='meta'
-    meta.append(name,note)
+    const grip=document.createElement('span')
+    grip.className='grip'
+    grip.title='Zum Sortieren ziehen'
+    grip.setAttribute('aria-hidden','true')
+    grip.onpointerdown=e=>startSort(e,tile,items,n)
+    meta.append(grip,name,note)
     tile.append(img,meta)
     tile.draggable=true
     tile.ondragstart=e=>{dragged=n;e.dataTransfer.setData('text/plain',item.id);tile.classList.add('dragged')}
@@ -145,6 +197,19 @@ title.onblur=()=>{typing=false;if(project())title.value=project().title}
 title.onkeydown=e=>{if(e.key==='Enter')title.blur()}
 $('#position').onchange=e=>move(catalog.projects,catalog.projects.indexOf(project()),+e.target.value)
 $('#place').onchange=e=>move(project().images,project().images.findIndex(i=>i.id===selected),+e.target.value)
+$('#describe').onclick=()=>{
+  $('#alt').value=project().images.find(i=>i.id===selected).alt||''
+  $('#description').showModal()
+  $('#alt').focus()
+}
+$('#describe-form').onsubmit=e=>{
+  e.preventDefault()
+  const image=project().images.find(i=>i.id===selected),value=$('#alt').value.trim()
+  $('#description').close()
+  if((image.alt||'')===value)return
+  edit(()=>image.alt=value)
+  render()
+}
 $('#cover').onclick=()=>{edit(()=>project().cover=selected);render()}
 $('#remove').onclick=()=>{
   const p=project()
@@ -178,6 +243,7 @@ async function photo(file){
       canvas.width=Math.max(1,Math.round(image.width*scale))
       canvas.height=Math.max(1,Math.round(image.height*scale))
       const ctx=canvas.getContext('2d')
+      ctx.imageSmoothingQuality='high'
       ctx.fillStyle='#fff'
       ctx.fillRect(0,0,canvas.width,canvas.height)
       ctx.drawImage(image,0,0,canvas.width,canvas.height)
@@ -190,9 +256,9 @@ async function photo(file){
       data.append('image',blob,'foto.jpg')
       return (await api('upload',data)).image
     }
-    const result={id:uid(),width:canvas.width,height:canvas.height,src:canvas.toDataURL('image/jpeg',.93)}
+    const result={id:uid(),width:canvas.width,height:canvas.height,src:canvas.toDataURL('image/jpeg',.89)}
     draw(560)
-    result.thumb=canvas.toDataURL('image/jpeg',.83)
+    result.thumb=canvas.toDataURL('image/jpeg',.82)
     return result
   }finally{image.close()}
 }

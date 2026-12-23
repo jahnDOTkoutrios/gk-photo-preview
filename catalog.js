@@ -2,7 +2,7 @@ window.GK = {
   "projects": [
     {
       "id": "chaserrugg-2025",
-      "title": "Chäserrugg 2025",
+      "title": "Chäserrugg",
       "cover": "wp-1465",
       "images": [
         {
@@ -73,7 +73,7 @@ window.GK = {
     },
     {
       "id": "lissabon-2022",
-      "title": "Lissabon 2022",
+      "title": "Lissabon",
       "cover": "wp-1544",
       "images": [
         {
@@ -270,7 +270,7 @@ window.GK = {
     },
     {
       "id": "paris-2025",
-      "title": "Paris 2025",
+      "title": "Paris",
       "cover": "wp-1352",
       "images": [
         {
@@ -396,7 +396,7 @@ window.GK = {
     },
     {
       "id": "etzel_hirzel-winter-2023",
-      "title": "Etzel/Hirzel Winter 2023",
+      "title": "Winter",
       "cover": "wp-1515",
       "images": [
         {

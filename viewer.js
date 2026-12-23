@@ -79,6 +79,16 @@ function picture(photo, alt='', small=false, lazy=false) {
   image.alt = alt
   image.draggable = false
   if(lazy)image.loading='lazy'
+  if(!small&&photo.thumb&&photo.thumb!==photo.src&&!photo.src.startsWith('data:')){
+    const thumbWidth=photo.thumbWidth||Math.round(photo.width*Math.min(1,560/Math.max(photo.width,photo.height)))
+    const sources=[]
+    if(thumbWidth<photo.width)sources.push(photo.thumb+' '+thumbWidth+'w')
+    if(photo.medium)sources.push(photo.medium+' '+photo.mediumWidth+'w')
+    if(sources.length){
+      image.sizes='100vw'
+      image.srcset=[...sources,photo.src+' '+photo.width+'w'].join(', ')
+    }
+  }
   image.src = (small && photo.thumb) || photo.src
   return image
 }
@@ -123,8 +133,14 @@ function closeDialog(d,done) {
     done?.()
   })
 }
+const hosted=document.querySelector('meta[name="project-pages"]')&&!new URLSearchParams(location.search).has('studio-preview')
+const routeFor=p=>'project.php?id='+encodeURIComponent(p.id)
+const homeQuery=new URLSearchParams(location.search)
+homeQuery.delete('id')
+const homePath='./'+(homeQuery.size?'?'+homeQuery:'')
 function stateFromURL() {
-  const [design,slug,key] = location.hash.slice(1).split('/')
+  let [design,slug,key] = location.hash.slice(1).split('/')
+  if(hosted&&!design)slug=new URLSearchParams(location.search).get('id')
   edition=editions.find(e=>e.id===design) || editions.find(e=>e.id==='10')
   overview=spreads()&&!projects.some(p=>p.id===slug)
   project=projects.find(p=>p.id===slug)||(overview&&stage.querySelector('.story')&&project)||projects[0]
@@ -134,11 +150,16 @@ function stateFromURL() {
 function setURL(push=false) {
   const path=overview?'#'+edition.id:'#'+[edition.id,project.id,current().id].join('/')
   if($('.draft-badge'))$('.draft-badge').hash=project.id
-  if(location.hash!==path){
-    try{history[push?'pushState':'replaceState'](null,'',path)}
+  const target=hosted?(overview?homePath:routeFor(project))+path:path
+  if(location.hash!==path||hosted&&new URL(target,location.href).href!==location.href){
+    try{history[push?'pushState':'replaceState'](null,'',target)}
     catch{location.hash=path}
   }
-  document.title=overview?'George Koutrios':project.title+' · George Koutrios'
+  const title=overview?'George Koutrios · Fotograf aus Zürich':project.title+' · George Koutrios'
+  if($('#page-title').textContent!==title){
+    $('#page-title').textContent=title
+    document.title=title
+  }
 }
 function announce() {
   const pair = edition.layout==='pairs'&&!large.open
@@ -274,7 +295,7 @@ function frame(expanded=false) {
   if(pair&&start%4===2) el.classList.add('reverse')
   el.append(plate(start,expanded))
   if(pair&&start+1<project.images.length) el.append(plate(start+1))
-  el.append(button('edge prev','Previous '+(pair?'pair':'photograph'),()=>step(-1)),
+  if(!expanded)el.append(button('edge prev','Previous '+(pair?'pair':'photograph'),()=>step(-1)),
     button('edge next','Next '+(pair?'pair':'photograph'),()=>step(1)))
   return el
 }
@@ -295,6 +316,13 @@ function exchange(container,fresh,direction) {
     old.inert=true
     if(old.classList.contains('reel')&&fresh.classList.contains('reel')&&direction){
       changeReel(old,fresh,direction)
+      return
+    }
+    if(container===wall){
+      const travel=(direction||1)*44
+      const exit=transition(old,[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-travel)+'px'}],330)
+      transition(fresh,[{opacity:0,translate:'0 '+travel+'px'},{opacity:1,translate:'0 0'}],425)
+      afterFade(exit,()=>old.remove())
       return
     }
     const wipe=fresh.classList.contains('full-cover')&&old.classList.contains('full-cover')
@@ -350,12 +378,16 @@ function returnHome(){
 function workLink(p, index){
   const photo=p.images[coverIndex(p)]
   const link=make('a','work')
-  link.href='#'+[edition.id,p.id,photo.id].join('/')
+  link.href=(hosted?routeFor(p):'')+'#'+[edition.id,p.id,photo.id].join('/')
   link.dataset.slug=p.id
   link.setAttribute('aria-label',p.title)
   link.style.setProperty('--ratio',photo.width/photo.height)
   if(photo.height>photo.width)link.classList.add('portrait')
   const image=picture(photo,photo.alt||p.title,false,index>=4)
+  if(edition.layout==='atlas'){
+    const size=[37,16,23,22,18,37][index%6]
+    image.sizes='(max-width: 700px) '+[51,32,35,48][index%4]+'vw, '+size+'vw'
+  }
   if(index===0)image.fetchPriority='high'
   const caption=make('span','work-caption')
   caption.append(make('span','work-name',p.title))
@@ -389,6 +421,7 @@ function carry(source,target){
   holder.removeAttribute('data-wait')
   image.getAnimations?.().forEach(anim=>anim.cancel())
   image.alt=target.alt
+  image.sizes=target.sizes||'100vw'
   if(image.isConnected&&wall.contains(target)){
     // Reserve the exact print dimensions while the photo lives in the dialog.
     image.replaceWith(target)
@@ -710,6 +743,8 @@ function spread(){
     const mark=bookmarks.get(edition.layout)
     if(mark&&mark.width===stage.clientWidth&&mark.height===stage.clientHeight)stage.scrollTop=mark.y
     else if(last?.matches('.story,.chapters')||edition.layout==='stream')center(selected)
+    // Position covers before measuring the returning photograph in carry().
+    positionCovers()
     if(edition.layout==='stream'&&stage.scrollTop===0)project=projects[0]
     if(last?.matches('.story,.chapters'))selected?.focus({preventScroll:true})
   }else{
@@ -737,6 +772,30 @@ function sequence() {
   enterPage(run)
 }
 const autoHide=()=>edition.layout==='atlas'||(!inFlow()&&(edition.layout!=='stream'||innerWidth<=700))
+// Use layout coordinates, independent of the entrance animation and previous
+// translation. The caption and hit area stay attached to the full photograph.
+function positionCovers(){
+  if(!overview||edition.layout!=='atlas')return
+  const height=stage.clientHeight, width=stage.clientWidth
+  const middle=stage.scrollTop+height/2
+  const limit=Math.min(36,height*.045,width*.04)
+  const updates=[]
+  for(const work of stage.querySelectorAll('.overview .work')){
+    if(reduce.matches){
+      if(work.style.translate)updates.push([work,''])
+      continue
+    }
+    const h=work.offsetHeight
+    const distance=middle-work.offsetTop-h/2
+    const progress=Math.max(-1,Math.min(1,2*distance/(height+h||1)))
+    const depth=work.offsetWidth<width*.3?1:.55
+    const shift='0px '+Number((progress*limit*depth).toFixed(2))+'px'
+    if(work.style.translate!==shift)updates.push([work,shift])
+  }
+  for(const [work,shift] of updates)work.style.translate=shift
+}
+window.addEventListener('resize',positionCovers)
+reduce.addEventListener?.('change',positionCovers)
 // Keep native momentum. Each frame has its intrinsic ratio before the image arrives.
 function readScroll(){
   scrollFrame=0
@@ -759,6 +818,7 @@ function readScroll(){
     const distance=stage.scrollTop<8?0:Math.abs(rect.top+rect.height/2-mid)
     if(distance<best){best=distance;nearest=el}
   }
+  positionCovers()
   if(!nearest)return
   if(overview){
     const p=projects.find(p=>p.id===nearest.dataset.slug)
@@ -844,36 +904,26 @@ function step(direction) {
     select(next,n<0?next.images.length-1:0,direction,!inFlow())
   }else select(project,n,direction)
 }
-// The dialog always fills the viewport. Only leave native fullscreen if
-// this lightbox entered it, so a browser already in fullscreen stays there.
-const fullscreenElement=()=>document.fullscreenElement||document.webkitFullscreenElement
-let fullscreenSession
-function leaveScreen(){
-  if(!fullscreenSession)return
-  fullscreenSession=null
-  const exit=document.exitFullscreen||document.webkitExitFullscreen
-  if(fullscreenElement()===document.documentElement&&exit){
-    try{exit.call(document)?.catch(()=>{})}catch{}
+// A modal inside the current window. Trackpad inertia belongs to the same step.
+let wheelTime=-Infinity,wheelSum=0,wheelTaken=false
+large.addEventListener('wheel',e=>{
+  if(!large.open||e.ctrlKey||e.metaKey)return
+  e.preventDefault()
+  const now=performance.now()
+  const delta=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+  if(!delta)return
+  if(now-wheelTime>160 || (Math.sign(delta)!==Math.sign(wheelSum)&&Math.abs(delta)>10)){
+    wheelSum=0
+    wheelTaken=false
   }
-}
-function enterScreen(){
-  const root=document.documentElement
-  const enter=root.requestFullscreen||root.webkitRequestFullscreen
-  if(!enter||fullscreenElement()||!(document.fullscreenEnabled||document.webkitFullscreenEnabled))return
-  const session=fullscreenSession={}
-  try{
-    const result=enter.call(root)
-    result?.then(()=>{
-      if(!large.open&&!fullscreenSession&&fullscreenElement()===root)document.exitFullscreen?.().catch(()=>{})
-    }).catch(()=>{if(fullscreenSession===session)fullscreenSession=null})
-  }catch{fullscreenSession=null}
-}
-function screenChanged(){
-  if(!fullscreenSession||fullscreenElement())return
-  fullscreenSession=null
-  if(large.open)closeLarge()
-}
-for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,screenChanged)
+  wheelTime=now
+  if(wheelTaken)return
+  wheelSum+=delta
+  if(Math.abs(wheelSum)>=32){
+    wheelTaken=true
+    step(Math.sign(wheelSum))
+  }
+},{passive:false})
 function openLarge(i,owner=project) {
   if(overview||large.open)return
   cancelDestination()
@@ -881,16 +931,15 @@ function openLarge(i,owner=project) {
   const source=spreads()?capture(printNode(i)?.querySelector('img')):null
   position=i;setURL();announce()
   openedFrom={project,i}
-  enterScreen()
+  wheelTime=-Infinity
   wall.replaceChildren(frame(true))
   if(source){
     large.showModal()
     carry(source,wall.querySelector('img'))
-    transition(large,[{backgroundColor:'rgb(255 255 255 / 0)'},{backgroundColor:'white'}],420)
+    transition(large,[{backgroundColor:'rgb(255 255 255 / 0)'},{backgroundColor:'rgb(0 0 0 / .84)'}],420)
   }else openDialog(large)
 }
 function releasePrint(){
-  leaveScreen()
   if(openedFrom?.placeholder)openedFrom.placeholder.style.visibility=''
 }
 function closeLarge(){
@@ -1054,6 +1103,9 @@ window.addEventListener('keydown',e=>{
   if(key==='escape'&&spreads()&&!overview){e.preventDefault();returnHome();return}
   if(key==='f'&&!e.repeat){e.preventDefault();large.open?closeLarge():openLarge(position)}
   if(key==='i'&&!large.open&&!e.repeat)showSheet('index')
+  if(large.open&&['arrowup','arrowdown','pageup','pagedown'].includes(key)){
+    e.preventDefault();if(!e.repeat)step(key.endsWith('up')?-1:1);return
+  }
   if(['arrowleft','arrowright'].includes(key)){
     e.preventDefault()
     const direction=key==='arrowleft'?-1:1
@@ -1082,14 +1134,15 @@ stage.addEventListener('wheel',e=>{
 },{passive:false})
 for(const surface of [stage,wall]){
   surface.addEventListener('pointerdown',e=>{
-    if(e.isPrimary&&e.button===0)gesture={x:e.clientX,y:e.clientY,id:e.pointerId}
+    if(!e.isPrimary){gesture=null;return}
+    if(e.button===0)gesture={x:e.clientX,y:e.clientY,id:e.pointerId}
   })
   surface.addEventListener('pointerup',e=>{
     if(!gesture||e.pointerId!==gesture.id)return
     const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
     gesture=null
     if(Math.abs(dx)>40&&Math.abs(dx)>1.4*Math.abs(dy)){ignoreClick=Date.now()+320;step(dx<0?1:-1)}
-    else if(surface===wall&&dy>85&&dy>1.5*Math.abs(dx)){ignoreClick=Date.now()+320;closeLarge()}
+    else if(surface===wall&&Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)){ignoreClick=Date.now()+320;step(dy<0?1:-1)}
   })
   surface.addEventListener('pointercancel',()=>gesture=null)
   surface.addEventListener('click',e=>{if(Date.now()<ignoreClick){e.preventDefault();e.stopImmediatePropagation()}},true)
@@ -1100,6 +1153,14 @@ window.addEventListener('hashchange',()=>{
   stateFromURL();render(0,true);setURL()
 })
 function begin(){
+  // Keep stable links and the original catalogue data in Studio. Apply the
+  // same naming rule to future projects, old exports and embedded previews.
+  for(const p of projects){
+    if(!/\b(?:19|20)\d{2}\b/.test(p.title)&&p.title!=='Etzel/Hirzel Winter')continue
+    const name=p.title.replace(/\b(?:19|20)\d{2}\b/g,'').replace(/\s+/g,' ').trim()
+      .replace(/^[\u2013\u2014,\s-]+|[\u2013\u2014,\s-]+$/g,'')
+    p.title=name==='Etzel/Hirzel Winter'?'Winter':name||p.title
+  }
   stateFromURL()
   render(0,true)
   setURL()

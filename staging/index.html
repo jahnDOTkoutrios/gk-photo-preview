@@ -7,9 +7,9 @@
 <meta name="storage" content="local">
 <title>Studio · George Koutrios</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="editor.css?v=377fe88424">
-<script src="../catalog.js?v=32003c5123" defer></script>
-<script src="editor.js?v=20355956c6" defer></script>
+<link rel="stylesheet" href="editor.css?v=12478b27c4">
+<script src="../catalog.js?v=c79b17d872" defer></script>
+<script src="editor.js?v=3875a8b05f" defer></script>
 </head>
 <body>
 <form id="login" hidden>
@@ -32,15 +32,23 @@
  <label>Projektposition <select id="position"></select></label>
  <button id="archive">Projekt entfernen</button>
 </section>
+<p class="hint"><span class="dots" aria-hidden="true"></span>Zum Sortieren ziehen</p>
 <div id="grid"></div>
 <div class="selection" hidden>
  <label>Bild <select id="place"></select></label>
+ <button id="describe" aria-haspopup="dialog">Alt-Text</button>
  <button id="cover">Als Titelbild</button><button id="remove">Entfernen</button>
 </div>
 <input id="files" type="file" accept="image/jpeg,image/webp,image/png" multiple hidden>
 </main>
 <footer><button id="export">Katalog exportieren</button><button id="restore" hidden>Letzte Version laden</button><button id="logout" hidden>Abmelden</button></footer>
 </div>
+<dialog id="description"><form id="describe-form">
+<h2>Alt-Text</h2>
+<p id="alt-hint">Was ist auf dem Bild zu sehen?</p>
+<textarea id="alt" aria-label="Bildbeschreibung" aria-describedby="alt-hint" maxlength="350" rows="4"></textarea>
+<div class="row"><button type="button" data-dismiss>Abbrechen</button><button class="primary">Speichern</button></div>
+</form></dialog>
 <dialog id="new"><form id="create"><h2>Neues Projekt</h2><input id="name" maxlength="100" aria-label="Projektname" placeholder="Projektname" required>
 <label class="choose">Bilder auswählen<input id="initial" type="file" accept="image/jpeg,image/webp,image/png" multiple required></label>
 <div class="row"><button type="button" data-dismiss>Abbrechen</button><button class="primary">Erstellen</button></div></form></dialog>
