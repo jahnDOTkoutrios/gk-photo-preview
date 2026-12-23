@@ -678,9 +678,10 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
 }
 #site[data-layout=atlas] .overview{
  display:grid;grid-template-columns:repeat(100,minmax(0,1fr));
- --spread-height:56svh;
- grid-template-rows:auto repeat(var(--spreads),minmax(var(--spread-height),auto)) auto;gap:18svh 0;
- padding:clamp(102px,15svh,200px) 0 calc(6svh + env(safe-area-inset-bottom));align-items:start
+ --spread-height:56svh;--row-space:18svh;--intro-space:clamp(78px,19svh,330px);
+ grid-template-rows:auto repeat(var(--spreads),minmax(var(--spread-height),auto)) auto;gap:var(--row-space) 0;
+ /* Measure the opening space from the bottom of the wordmark. */
+ padding:calc(env(safe-area-inset-top) + var(--top) + 29px + var(--intro-space)) 0 calc(6svh + env(safe-area-inset-bottom));align-items:start
 }
 #site[data-layout=atlas] #info,#site[data-layout=atlas] #series{display:none}
 #site[data-layout=atlas][data-page=project] footer{
@@ -691,7 +692,9 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
 #site[data-layout=atlas] .controls{font-size:var(--type)}
 .introduction{
  grid-column:1/-1;text-align:center;justify-self:center;
- max-width:min(28em,88vw);font-size:var(--type);margin-bottom:12svh
+ max-width:min(28em,88vw);font-size:var(--type);
+ /* Include the grid gap and the first cover's slight upward drift. */
+ margin-bottom:calc(var(--intro-space) - var(--row-space) + 1svh)
 }
 .introduction .bio{font:inherit;letter-spacing:normal;line-height:1.32;margin:0;text-wrap:balance}
 .overview > .contact{grid-column:1/-1;margin:0;gap:1.8em;justify-content:center;font-size:var(--type)}
@@ -705,6 +708,7 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
 #site[data-layout=atlas] .work:nth-of-type(6n+4){grid-column:7/29;margin-top:10svh;--limit:46svh}
 #site[data-layout=atlas] .work:nth-of-type(6n+5){grid-column:36/54;margin-top:23svh;--limit:40svh}
 #site[data-layout=atlas] .work:nth-of-type(6n){grid-column:61/98;--limit:58svh}
+#site[data-layout=atlas] .work:nth-of-type(2){margin-top:22svh}
 #site[data-layout=atlas] .work-caption{justify-content:center;text-align:center}
 @media(min-width:701px) and (hover:hover){
  #site[data-layout=atlas] .work-caption{display:grid;grid-template-columns:minmax(1.8em,1fr) minmax(0,auto) minmax(1.8em,1fr)}
@@ -759,22 +763,26 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
  #site[data-layout=atlas] .seam{min-height:0}
 }
 @media(max-width:900px){
- .introduction{margin-bottom:14svh}
- #site[data-layout=atlas] .overview{--spread-height:38svh;row-gap:10svh}
+ #site[data-layout=atlas] .overview{--spread-height:38svh;--row-space:10svh}
 }
 @media(max-width:700px){
  #site[data-layout=atlas]{--edge:17px}
  .atlas-scroll #site[data-layout=atlas] + #sheet.prints .sheet-head{padding-top:calc(9px + env(safe-area-inset-top))}
- #site[data-layout=atlas] .overview{padding-top:13svh;grid-template-rows:auto}
+ #site[data-layout=atlas] .overview{grid-template-rows:auto}
  #site[data-layout=atlas] .work:nth-of-type(n){grid-column:5/56;margin:0;--limit:46svh}
  #site[data-layout=atlas] .work:nth-of-type(even){grid-column:64/96;margin-top:9svh}
  #site[data-layout=atlas] .work:nth-of-type(4n+3){grid-column:7/42;margin-top:13svh}
  #site[data-layout=atlas] .work:nth-of-type(4n){grid-column:49/97;margin:0}
+ #site[data-layout=atlas] .work:first-of-type{align-self:start}
+ #site[data-layout=atlas] .work:nth-of-type(2){margin-top:17svh}
  #site[data-layout=atlas] .work-total,#site[data-layout=atlas] .directory{display:none}
  #site[data-layout=atlas] .story{padding:clamp(78px,12svh,155px) 0 0;gap:21svh}
  #site[data-layout=atlas] .story .plate:nth-child(n){--width:92vw;max-width:100%;margin:0 auto;--limit:72svh}
  #site[data-layout=atlas] .story .plate:nth-child(even){--width:83vw}
  #site[data-layout=atlas] .story .plate.portrait:nth-child(n){--width:84vw;margin:0 auto}
+}
+@media(max-width:480px){
+ .introduction{max-width:min(68vw,15em)}
 }
 /* Keep the page in Safari's document scroll area right to the screen edges. */
 html.atlas-scroll,html.atlas-scroll body{height:auto;overflow:visible;overflow-anchor:none}
