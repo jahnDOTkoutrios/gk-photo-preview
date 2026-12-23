@@ -879,3 +879,10 @@ html.atlas-scroll:has(dialog[open]){overflow:hidden}
 
 body:has(> noscript:not(:empty)) noscript img{max-width:100%;height:auto;margin:5vh auto}
 @media(scripting:none){body{overflow:auto;padding:3vw}#site{display:none}noscript nav{flex-wrap:wrap;gap:1em;margin-bottom:2em}}
+
+/* Leave the moving project cover visible through the departing index. */
+#site[data-layout=atlas] + #sheet.prints.handoff{background:transparent;overflow:hidden}
+#sheet.handoff :is(.project.active,.sheet-head){visibility:hidden}
+.count-slot{display:inline-grid;vertical-align:baseline;text-align:right;line-height:inherit}
+.count-slot > span{grid-area:1/1}
+.count-out::before{content:attr(data-value)}

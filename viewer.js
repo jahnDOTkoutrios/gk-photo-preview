@@ -134,26 +134,48 @@ function decode(image){
   return image.decode().catch(()=>{})
 }
 const dismissals=new WeakMap()
-function openDialog(d) {
+function openDialog(d,instant=false) {
   dismissals.get(d)?.cancel()
   dismissals.delete(d)
   if(!d.open) d.showModal()
+  if(instant)return
   if(spreads()&&d===sheet){
     transition(d,[{opacity:0},{opacity:1}],375)
     return
   }
   transition(d,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],320)
 }
+// Stagger only visible tiles, in reverse reading order. The cover and its
+// caption leave together, independent of an entrance still in progress.
+function exitIndex(){
+  sheetObserver?.disconnect()
+  const visible=[...panel.querySelectorAll('.project,.panel-foot')].filter(el=>{
+    const r=el.getBoundingClientRect()
+    return r.bottom>0&&r.top<innerHeight&&!el.hasAttribute('data-wait')
+  })
+  const step=Math.min(22,120/Math.max(1,visible.length-1))
+  visible.reverse().forEach((el,i)=>el.animate?.([
+    {opacity:1,transform:'translateY(0)'},
+    {opacity:0,transform:'translateY(28px)'}
+  ],{duration:290,delay:step*i,fill:'forwards',easing:'cubic-bezier(.42,0,.58,1)'}))
+}
 function closeDialog(d,done) {
   if(!d.open) return done?.()
   if(dismissals.has(d))return
   const opacity=getComputedStyle(d).opacity
   d.getAnimations?.().forEach(a=>a.cancel())
-  const a=transition(d,[{opacity},{opacity:0}],225)
+  const index=d===sheet&&d.classList.contains('prints')&&!reduce.matches
+  if(index)exitIndex()
+  const a=index?transition(d,[{opacity},{opacity,offset:.32},{opacity:0}],445)
+    :transition(d,[{opacity},{opacity:0}],225)
   if(a)dismissals.set(d,a)
   afterFade(a,()=>{
     dismissals.delete(d)
     d.close()
+    if(d===sheet){
+      d.classList.remove('handoff')
+      if(overview&&location.hash==='#'+edition.id+'/index')setURL()
+    }
     done?.()
   })
 }
@@ -176,7 +198,8 @@ function setURL(push=false,index=false) {
   if($('.draft-badge'))$('.draft-badge').hash=project.id
   const target=hosted?(overview?homePath:routeFor(project))+path:path
   if(location.hash!==path||hosted&&new URL(target,location.href).href!==location.href){
-    try{history[push?'pushState':'replaceState'](null,'',target)}
+    const mark=edition.layout==='atlas'&&(index||!overview)&&history.state?.fromIndex
+    try{history[push?'pushState':'replaceState'](mark?{fromIndex:mark}:null,'',target)}
     catch{location.hash=path}
   }
   const title=overview?'George Koutrios · Fotograf aus Zürich':project.title+' · George Koutrios'
@@ -185,11 +208,42 @@ function setURL(push=false,index=false) {
     document.title=title
   }
 }
+// Reserve the complete number column on frame one. Only the current
+// value moves. The outgoing glyphs are decorative, outside the live text.
+function atlasCount(value,total){
+  const count=$('#count')
+  let slot=count.querySelector('.count-slot')
+  if(!slot){
+    slot=make('span','count-slot')
+    slot.append(make('span','count-value'))
+    count.replaceChildren(slot,make('span','count-total'))
+  }
+  const number=slot.firstElementChild
+  const old=Number(number.textContent)
+  const suffix=' / '+total
+  if(slot.nextElementSibling.textContent!==suffix){
+    slot.nextElementSibling.textContent=suffix
+    slot.style.width=Math.max(2,String(total).length)+'ch'
+  }
+  if(old===value)return
+  slot.querySelector('.count-out')?.remove()
+  number.getAnimations?.().forEach(a=>a.cancel())
+  number.textContent=String(value)
+  if(!old||reduce.matches||!number.animate||phone.matches)return
+  const dy=value>old?'.68em':'-.68em'
+  const out=make('span','count-out')
+  out.setAttribute('aria-hidden','true')
+  out.dataset.value=String(old)
+  slot.append(out)
+  afterFade(transition(out,[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 calc(-1 * '+dy+')'}],245),()=>out.remove())
+  transition(number,[{opacity:0,translate:'0 '+dy},{opacity:1,translate:'0 0'}],355)
+}
 function announce() {
   const pair = edition.layout==='pairs'&&!large.open
   const start=position-position%2
   $('#title').textContent=project.title
-  $('#count').textContent=(pair ? (start+1)+'–'+Math.min(start+2,project.images.length):String(position+1))+' / '+project.images.length
+  if(edition.layout==='atlas'&&inFlow())atlasCount(position+1,project.images.length)
+  else $('#count').textContent=(pair ? (start+1)+'–'+Math.min(start+2,project.images.length):String(position+1))+' / '+project.images.length
   $('#announce').textContent=overview?'Projects':project.title+' · '+$('#count').textContent
   const name=$('#series span'),counter=$('#series small')
   if(name.textContent!==project.title){
@@ -198,7 +252,7 @@ function announce() {
   }
   if(counter.textContent!==$('#count').textContent){
     counter.textContent=$('#count').textContent
-    if(inFlow())transition(edition.layout==='atlas'?$('#count'):counter,[{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],340)
+    if(inFlow()&&edition.layout!=='atlas')transition(counter,[{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],340)
   }
   if(inFlow())syncChapter()
   stage.querySelectorAll('.rail button').forEach((item,i)=>{
@@ -389,6 +443,16 @@ function center(node, smooth=false){
 function remember(){
   if(!stage.querySelector('.overview'))return
   bookmarks.set(site.dataset.edition,{y:scroller.scrollTop,width:stage.clientWidth,height:viewHeight()})
+}
+function closeProject(){
+  const mark=edition.layout==='atlas'&&history.state?.fromIndex
+  if(overview||!mark)return returnHome()
+  const source=capture(printNode(coverIndex(project))?.querySelector('img'))
+  overview=true
+  position=coverIndex(project)
+  setURL(true,true)
+  render(0,true)
+  showSheet('index',mark,source)
 }
 function returnHome(){
   if(!spreads())return
@@ -797,7 +861,7 @@ function continuousPage(){
     book.append(chapter)
     chapterNodes.set(p.id,chapter)
   }
-  const end=button('all-projects link','All projects',returnHome)
+  const end=button('all-projects link','All projects',closeProject)
   end.append(make('span','','All projects'))
   book.append(end)
   return book
@@ -883,11 +947,14 @@ function spread(){
   const origin=last?.matches('.overview')?last.querySelector('.work[data-slug="'+project.id+'"] img'):
     last?.querySelector('.next-work[data-slug="'+project.id+'"] img')||earlier?.querySelector('.plate[data-index="'+coverIndex(project)+'"] img')
   const preview=sheet.open&&sheet.querySelector('.project.active .cover img')
-  const source=capture(preview)||capture(origin)
-  if(preview&&source?.image===preview&&sheet.classList.contains('prints')){
+  const restoring=overview&&edition.layout==='atlas'&&history.state?.fromIndex
+  const source=restoring?null:preview?capture(preview):capture(origin)
+  if(preview&&source&&edition.layout==='atlas'){
+    sheet.classList.add('handoff')
+  }else if(preview&&source&&sheet.classList.contains('prints')){
     fadeNeighbours(panel,preview)
     sheet.close()
-  }else if(!sheet.open&&last?.matches('.overview,.story,.chapters'))fadeNeighbours(last,source?.image)
+  }else if(!restoring&&!sheet.open&&last?.matches('.overview,.story,.chapters'))fadeNeighbours(last,source?.image)
   chapterNodes.clear()
   const page=overview?overviewPage():continuous()?continuousPage():storyPage()
   site.querySelector(':scope > .directory')?.remove()
@@ -1188,7 +1255,8 @@ sheet.addEventListener('scroll',()=>{
     sheetY=y
   }
 },{passive:true})
-function showSheet(kind){
+function showSheet(kind,mark=null,source=null){
+  sheet.classList.remove('handoff')
   sheetObserver?.disconnect()
   const listing=edition.index==='list', prints=edition.index==='prints'&&kind==='index'
   sheet.classList.toggle('prints',prints)
@@ -1209,10 +1277,17 @@ function showSheet(kind){
     const order=prints?projects:spreads()?folioOrder():projects
     order.forEach((p,i)=>{
       const b=button('project',p.title,()=>{
+        if(dismissals.has(sheet))return
+        if(atlasIndex){
+          // Save both entries so browser Back, Forward and reload retain the origin.
+          const fromIndex={slug:p.id,y:sheet.scrollTop,width:innerWidth}
+          history.replaceState({fromIndex},'')
+        }
         if(prints)highlight(b)
         select(p,Math.max(0,byCover(p)),0,true)
         closeDialog(sheet)
       })
+      b.dataset.slug=p.id
       const cover=make('span','cover')
       const photo=p.images[Math.max(0,byCover(p))]
       cover.style.setProperty('--ratio',photo.width/photo.height)
@@ -1244,15 +1319,30 @@ function showSheet(kind){
   if(edition.layout!=='atlas')foot.append(button('link',kind==='index'?'Info':'Index',()=>showSheet(kind==='index'?'info':'index'),true))
   foot.append(button('link','Designs',showPicker,true))
   panel.append(foot)
-  if(!sheet.open)openDialog(sheet)
-  if(atlasIndex&&overview&&(edition.compact||location.hash.endsWith('/index')))setURL(false,true)
-  sheet.scrollTop=0
-  if(prints)sheetObserver=entrance(sheet,panel.querySelectorAll('.project'))
+  if(!sheet.open)openDialog(sheet,!!mark)
+  if(atlasIndex&&overview)setURL(false,true)
+  const tiles=panel.querySelectorAll('.project')
+  sheet.scrollTop=mark?.y||0
+  let moving
+  if(mark){
+    const tile=[...tiles].find(el=>el.dataset.slug===mark.slug)
+    if(tile){
+      const r=tile.getBoundingClientRect()
+      if(mark.width!==innerWidth||r.bottom<0||r.top>=innerHeight)
+        sheet.scrollTop+=r.top+(r.height-innerHeight)/2
+      tile.focus({preventScroll:true})
+      moving=carry(source,tile.querySelector('img'))
+    }
+  }
+  sheetY=sheet.scrollTop
+  if(prints)sheetObserver=entrance(sheet,tiles,moving)
 }
 sheet.addEventListener('close',()=>{
   if(sheet.open)return
   sheetObserver?.disconnect()
-  if(overview&&location.hash==='#'+edition.id+'/index')setURL()
+  dismissals.get(sheet)?.cancel()
+  dismissals.delete(sheet)
+  sheet.classList.remove('handoff')
 })
 function showPicker(){
   if(picker.open){closeDialog(picker);return}
@@ -1299,7 +1389,7 @@ function showPicker(){
 }
 $('#index').onclick=$('#title').onclick=()=>showSheet('index')
 $('#info').onclick=()=>showSheet('info')
-$('#back').onclick=$('#series').onclick=returnHome
+$('#back').onclick=$('#series').onclick=closeProject
 $('#home').onclick=()=>spreads()?returnHome():select(projects[0],Math.max(0,byCover(projects[0])),0,true)
 $('#expand').onclick=()=>openLarge(position)
 $('.dismiss').onclick=closeLarge
@@ -1320,6 +1410,7 @@ window.addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return
   const key=e.key.toLowerCase()
   if(['pageup','pagedown','home','end','arrowup','arrowdown',' '].includes(key))cancelDestination()
+  if(dismissals.has(sheet))return
   if(key==='d'&&!e.repeat){e.preventDefault();showPicker();return}
   if(picker.open){
     if(/^[0-9]$/.test(key))$('#versions').children[(Number(key)||10)-1]?.click()
@@ -1327,7 +1418,7 @@ window.addEventListener('keydown',e=>{
   }
   if(sheet.open)return
   if(key==='escape'&&large.open){e.preventDefault();closeLarge();return}
-  if(key==='escape'&&spreads()&&!overview){e.preventDefault();returnHome();return}
+  if(key==='escape'&&spreads()&&!overview){e.preventDefault();closeProject();return}
   if(key==='f'&&!e.repeat){e.preventDefault();large.open?closeLarge():openLarge(position)}
   if(key==='i'&&!large.open&&!e.repeat)showSheet('index')
   if(large.open&&['arrowup','arrowdown','pageup','pagedown'].includes(key)){
@@ -1383,7 +1474,7 @@ function openRoute(){
   stateFromURL()
   const index=overview&&edition.layout==='atlas'&&location.hash==='#'+edition.id+'/index'
   render(0,true)
-  if(index)showSheet('index')
+  if(index)showSheet('index',history.state?.fromIndex)
   else setURL()
 }
 function begin(){
