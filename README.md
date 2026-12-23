@@ -2,7 +2,7 @@
 
 Photography portfolio preview with 12 projects and 88 photographs.
 
-Press **D** or open **Index → Designs** to change layouts. Use the arrow keys or swipe to move between photographs. **F** shows the complete picture. **Escape** closes the current view.
+Press **D** or open **Index → Designs** to change layouts. Use the arrow keys or swipe to move between photographs. Click a photograph or press **F** for fullscreen. Swipe sideways to browse or down to close. **Escape** closes the current view.
 
 1. [Single](https://jahndotkoutrios.github.io/gk-photo-preview/#01)
 2. [Pairs](https://jahndotkoutrios.github.io/gk-photo-preview/#02)

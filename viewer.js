@@ -265,6 +265,7 @@ function frame(expanded=false) {
   const pair=edition.layout==='pairs'&&!expanded
   const cover=edition.layout==='cover'&&!expanded
   const el=make('div','frame '+(expanded?'wall-frame':pair?'pairs':cover?'full-cover':'single'))
+  if(expanded)el.dataset.slug=project.id
   if(cover){
     el.classList.toggle('upright',current().height>current().width)
     el.dataset.photo=current().id
@@ -621,7 +622,7 @@ function watchFlow(){
     width=stage.clientWidth
     height=stage.clientHeight
     measureFlow()
-    if(rotated)alignPrint(printNode(position))
+    if(rotated&&!large.open)alignPrint(printNode(position))
   })
   geometry.observe(stage)
   geometry.observe(stage.firstElementChild)
@@ -836,13 +837,44 @@ function step(direction) {
     select(next,n<0?next.images.length-1:0,direction,!inFlow())
   }else select(project,n,direction)
 }
+// The dialog always fills the viewport. Only leave native fullscreen if
+// this lightbox entered it, so a browser already in fullscreen stays there.
+const fullscreenElement=()=>document.fullscreenElement||document.webkitFullscreenElement
+let fullscreenSession
+function leaveScreen(){
+  if(!fullscreenSession)return
+  fullscreenSession=null
+  const exit=document.exitFullscreen||document.webkitExitFullscreen
+  if(fullscreenElement()===document.documentElement&&exit){
+    try{exit.call(document)?.catch(()=>{})}catch{}
+  }
+}
+function enterScreen(){
+  const root=document.documentElement
+  const enter=root.requestFullscreen||root.webkitRequestFullscreen
+  if(!enter||fullscreenElement()||!(document.fullscreenEnabled||document.webkitFullscreenEnabled))return
+  const session=fullscreenSession={}
+  try{
+    const result=enter.call(root)
+    result?.then(()=>{
+      if(!large.open&&!fullscreenSession&&fullscreenElement()===root)document.exitFullscreen?.().catch(()=>{})
+    }).catch(()=>{if(fullscreenSession===session)fullscreenSession=null})
+  }catch{fullscreenSession=null}
+}
+function screenChanged(){
+  if(!fullscreenSession||fullscreenElement())return
+  fullscreenSession=null
+  if(large.open)closeLarge()
+}
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,screenChanged)
 function openLarge(i,owner=project) {
-  if(overview)return
+  if(overview||large.open)return
   cancelDestination()
   project=owner
   const source=spreads()?capture(printNode(i)?.querySelector('img')):null
   position=i;setURL();announce()
   openedFrom={project,i}
+  enterScreen()
   wall.replaceChildren(frame(true))
   if(source){
     large.showModal()
@@ -851,11 +883,23 @@ function openLarge(i,owner=project) {
   }else openDialog(large)
 }
 function releasePrint(){
+  leaveScreen()
   if(openedFrom?.placeholder)openedFrom.placeholder.style.visibility=''
 }
 function closeLarge(){
   if(!large.open)return
   const same=scrolling()&&(inFlow()||openedFrom?.project===project)
+  // When closing mid-navigation, restore the last painted photograph.
+  const pending=wall.querySelector('[data-pending]')
+  if(pending){
+    pending.remove()
+    const previousFrame=wall.lastElementChild
+    if(previousFrame){
+      project=projectMap.get(previousFrame.dataset.slug)
+      position=Number(previousFrame.querySelector('.plate').dataset.index)
+      setURL()
+    }
+  }
   const source=spreads()?capture(wall.querySelector('.frame:last-child img')):null
   const restore=()=>{
     wall.replaceChildren()
@@ -996,7 +1040,8 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(sheet.open)return
-  if(key==='escape'&&!large.open&&spreads()&&!overview){e.preventDefault();returnHome();return}
+  if(key==='escape'&&large.open){e.preventDefault();closeLarge();return}
+  if(key==='escape'&&spreads()&&!overview){e.preventDefault();returnHome();return}
   if(key==='f'&&!e.repeat){e.preventDefault();large.open?closeLarge():openLarge(position)}
   if(key==='i'&&!large.open&&!e.repeat)showSheet('index')
   if(['arrowleft','arrowright'].includes(key)){
@@ -1034,6 +1079,7 @@ for(const surface of [stage,wall]){
     const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
     gesture=null
     if(Math.abs(dx)>40&&Math.abs(dx)>1.4*Math.abs(dy)){ignoreClick=Date.now()+320;step(dx<0?1:-1)}
+    else if(surface===wall&&dy>85&&dy>1.5*Math.abs(dx)){ignoreClick=Date.now()+320;closeLarge()}
   })
   surface.addEventListener('pointercancel',()=>gesture=null)
   surface.addEventListener('click',e=>{if(Date.now()<ignoreClick){e.preventDefault();e.stopImmediatePropagation()}},true)

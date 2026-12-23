@@ -102,8 +102,13 @@ dialog::backdrop{background:transparent}
 #large{overflow:hidden;background:#fff}
 #wall{position:absolute;inset:0}
 #wall figure{cursor:zoom-out}
+#wall figure img{
+ width:min(100vw,calc(100vh * var(--ratio)));
+ width:min(100vw,calc(100dvh * var(--ratio)));
+ height:auto;aspect-ratio:var(--ratio);object-fit:contain
+}
 .dismiss{
- position:fixed;top:calc(clamp(12px,2.1vh,34px) + env(safe-area-inset-top));right:var(--margin);
+ position:fixed;top:calc(clamp(12px,2.1vh,34px) + env(safe-area-inset-top));right:max(var(--margin),env(safe-area-inset-right));
  z-index:3;justify-content:center;min-width:44px;font-size:var(--type);
  background:white;min-height:32px;padding:0 7px;margin:6px -7px 0 0
 }
@@ -170,7 +175,7 @@ dialog::backdrop{background:transparent}
 .prototype a{min-height:28px;font-weight:400;padding-right:16px}
 .prototype span{font-size:.8125rem;color:#666}
 .draft-badge{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#151515;color:#fff;z-index:3;padding:10px 16px;font-size:.88rem;border-radius:4px}
-#wall{touch-action:pan-y pinch-zoom}
+#wall,#wall :is(button,figure){touch-action:pinch-zoom}
 @media(max-width:700px){.draft-badge{top:62px;white-space:nowrap;padding:6px 10px;font-size:.8125rem}}
 
 /* 04. A moving strip of neighbouring photographs, with a stable centre. */
