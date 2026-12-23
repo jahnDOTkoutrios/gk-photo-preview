@@ -787,6 +787,203 @@ window.GK = {
           "alt": "A ruffled purple bloom against a black background."
         }
       ]
+    },
+    {
+      "id": "berlin",
+      "title": "Berlin",
+      "cover": "wp-613",
+      "images": [
+        {
+          "id": "wp-613",
+          "src": "media/wp-613.webp",
+          "thumb": "media/wp-613-small.webp",
+          "width": 1800,
+          "height": 1200,
+          "alt": "People reflected in glass beside a street."
+        },
+        {
+          "id": "wp-612",
+          "src": "media/wp-612.webp",
+          "thumb": "media/wp-612-small.webp",
+          "width": 1800,
+          "height": 1200,
+          "alt": "Pedestrians and long shadows on a tree-lined street."
+        },
+        {
+          "id": "wp-521",
+          "src": "media/wp-521.webp",
+          "thumb": "media/wp-521-small.webp",
+          "width": 1000,
+          "height": 1500,
+          "alt": "A pedestrian waiting by traffic lights."
+        },
+        {
+          "id": "wp-528",
+          "src": "media/wp-528.webp",
+          "thumb": "media/wp-528-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "A café counter in afternoon light."
+        },
+        {
+          "id": "wp-527",
+          "src": "media/wp-527.webp",
+          "thumb": "media/wp-527-small.webp",
+          "width": 1000,
+          "height": 1500,
+          "alt": "A narrow view of a street beside a painted wall."
+        },
+        {
+          "id": "wp-529",
+          "src": "media/wp-529.webp",
+          "thumb": "media/wp-529-small.webp",
+          "width": 1000,
+          "height": 1500,
+          "alt": "A figure sits by a window in a dark interior."
+        }
+      ]
+    },
+    {
+      "id": "saas-fee",
+      "title": "Saas-Fee",
+      "cover": "wp-423",
+      "images": [
+        {
+          "id": "wp-423",
+          "src": "media/wp-423.webp",
+          "thumb": "media/wp-423-small.webp",
+          "width": 1000,
+          "height": 1500,
+          "alt": "The last light on the tip of a mountain."
+        },
+        {
+          "id": "wp-583",
+          "src": "media/wp-583.webp",
+          "thumb": "media/wp-583-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "A blue shadow crosses a snow slope."
+        },
+        {
+          "id": "cover-saas-fee",
+          "src": "media/cover-saas-fee.webp",
+          "thumb": "media/cover-saas-fee-small.webp",
+          "width": 1280,
+          "height": 853,
+          "alt": "A paraglider above skiers on the snow."
+        },
+        {
+          "id": "wp-584",
+          "src": "media/wp-584.webp",
+          "thumb": "media/wp-584-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Snow-covered peaks receding into the distance."
+        },
+        {
+          "id": "wp-585",
+          "src": "media/wp-585.webp",
+          "thumb": "media/wp-585-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Groups of skiers below a ridge in shade."
+        },
+        {
+          "id": "wp-586",
+          "src": "media/wp-586.webp",
+          "thumb": "media/wp-586-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "A person looking over the glacier."
+        },
+        {
+          "id": "wp-582",
+          "src": "media/wp-582.webp",
+          "thumb": "media/wp-582-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Two ridges framing a distant valley."
+        },
+        {
+          "id": "wp-424",
+          "src": "media/wp-424.webp",
+          "thumb": "media/wp-424-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Sunlit peaks through dark branches."
+        }
+      ]
+    },
+    {
+      "id": "helsinki",
+      "title": "Helsinki",
+      "cover": "wp-614",
+      "images": [
+        {
+          "id": "wp-614",
+          "src": "media/wp-614.webp",
+          "thumb": "media/wp-614-small.webp",
+          "width": 1450,
+          "height": 966,
+          "alt": "A person walking in front of a rippled roof."
+        },
+        {
+          "id": "cover-helsinki",
+          "src": "media/cover-helsinki.webp",
+          "thumb": "media/cover-helsinki-small.webp",
+          "width": 1280,
+          "height": 853,
+          "alt": "A white cathedral at the end of a narrow street."
+        },
+        {
+          "id": "wp-547",
+          "src": "media/wp-547.webp",
+          "thumb": "media/wp-547-small.webp",
+          "width": 1000,
+          "height": 1500,
+          "alt": "Close view of a curved wooden façade."
+        },
+        {
+          "id": "wp-543",
+          "src": "media/wp-543.webp",
+          "thumb": "media/wp-543-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "A waterfront swimming pool and harbour."
+        },
+        {
+          "id": "wp-622",
+          "src": "media/wp-622.webp",
+          "thumb": "media/wp-622-small.webp",
+          "width": 1800,
+          "height": 1200,
+          "alt": "Terraces and steps beside the water."
+        },
+        {
+          "id": "wp-623",
+          "src": "media/wp-623.webp",
+          "thumb": "media/wp-623-small.webp",
+          "width": 1200,
+          "height": 1800,
+          "alt": "Steps below a timber overhang."
+        },
+        {
+          "id": "wp-536",
+          "src": "media/wp-536.webp",
+          "thumb": "media/wp-536-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Looking down a circular staircase."
+        },
+        {
+          "id": "wp-532",
+          "src": "media/wp-532.webp",
+          "thumb": "media/wp-532-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "A silhouette walking beside tall windows."
+        }
+      ]
     }
   ]
 };

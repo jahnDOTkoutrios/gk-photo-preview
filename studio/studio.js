@@ -112,7 +112,7 @@ function start(projects) {
     }
     el('status').textContent = dirty && status === local ? 'Entwurf auf diesem Gerät gespeichert' : status
     el('preview').hidden = status === temporary
-    el('preview').hash = project ? '01/' + project.id + '/' + draft[project.id].cover : ''
+    el('preview').hash = project ? '10/' + project.id + '/' + draft[project.id].cover : ''
     el('export').disabled = !dirty
     el('undo').disabled = !history.length
   }
@@ -232,7 +232,7 @@ function start(projects) {
   function show() {
     if (viewer.open) viewer.close()
     project = projects.find(p => encodeURIComponent(p.id) === location.hash.slice(1))
-    el('preview').hash = project ? '01/' + project.id + '/' + draft[project.id].cover : ''
+    el('preview').hash = project ? '10/' + project.id + '/' + draft[project.id].cover : ''
     el('overview').hidden = !!project
     el('project').hidden = !project
     document.title = (project ? draft[project.id].title : 'Projekte') + ' · George Koutrios'

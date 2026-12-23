@@ -653,7 +653,7 @@ dialog::backdrop{background:transparent}
 #site[data-layout=atlas]{--edge:2.25vw;--ui-size:var(--type)}
 #site[data-layout=atlas] .overview{
  display:grid;grid-template-columns:repeat(100,minmax(0,1fr));
- grid-template-rows:auto;grid-auto-rows:minmax(56svh,auto);row-gap:18svh;
+ grid-template-rows:auto;grid-auto-rows:minmax(56svh,auto);gap:18svh 0;
  padding:clamp(102px,15svh,200px) 0 17svh;align-items:start
 }
 #site[data-layout=atlas] #info,#site[data-layout=atlas] #series{display:none}

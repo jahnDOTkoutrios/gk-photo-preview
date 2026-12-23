@@ -1,6 +1,6 @@
 # George Koutrios
 
-Photography portfolio preview with 12 projects and 88 photographs.
+Photography portfolio preview with 15 projects and 110 photographs.
 
 Press **D** or open **Index → Designs** to change layouts. Use the arrow keys or swipe to move between photographs. Click a photograph or press **F** for fullscreen. Swipe sideways to browse or down to close. **Escape** closes the current view.
 
