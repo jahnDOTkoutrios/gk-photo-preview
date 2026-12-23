@@ -10,6 +10,11 @@ Press **D** or open **Index → Designs** to change layouts. Use the arrow keys 
 4. [Reel](https://jahndotkoutrios.github.io/gk-photo-preview/#04)
 5. [Salon](https://jahndotkoutrios.github.io/gk-photo-preview/#05)
 6. [Cover](https://jahndotkoutrios.github.io/gk-photo-preview/#06)
+7. [Folio](https://jahndotkoutrios.github.io/gk-photo-preview/#07)
+8. [Contact](https://jahndotkoutrios.github.io/gk-photo-preview/#08)
+9. [Stream](https://jahndotkoutrios.github.io/gk-photo-preview/#09)
+
+The homepage opens in Folio. Select a series to enter it. All projects or Escape returns to the overview. In Stream, click a name to bring its photograph into view.
 
 Choose **Copy link** in Designs to share a specific layout and photograph.
 

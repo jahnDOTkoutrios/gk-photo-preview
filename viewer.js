@@ -32,6 +32,12 @@ const current = () => project.images[position]
 const label = (photo,n) => photo.alt || project.title + ', ' + (n+1) + ' / ' + project.images.length
 const wrap = (i,size) => (i % size + size) % size
 const sibling = direction => projects[wrap(projects.indexOf(project)+direction,projects.length)]
+const spreads = () => edition.navigation==='folio'
+const scrolling = () => spreads() || edition.layout==='sequence'
+const coverIndex = p => Math.max(0,byCover(p))
+let overview=false, reveal, lastScrollTop=0, openedFrom
+const bookmarks=new Map()
+if('scrollRestoration' in history)history.scrollRestoration='manual'
 function adjacent(direction) {
   const n=position+direction
   if(n<0)return sibling(-1).images.at(-1)
@@ -75,28 +81,32 @@ function closeDialog(d,done) {
 }
 function stateFromURL() {
   const [design,slug,key] = location.hash.slice(1).split('/')
-  let fallback
-  try{fallback=localStorage.getItem('gk-edition')}catch{}
-  edition=editions.find(e=>e.id===(design||fallback)) || editions[0]
-  project=projects.find(p=>p.id===slug)||projects[0]
+  edition=editions.find(e=>e.id===design) || editions.find(e=>e.id==='07')
+  overview=spreads()&&!projects.some(p=>p.id===slug)
+  project=projects.find(p=>p.id===slug)||(overview&&stage.querySelector('.story')&&project)||projects[0]
   const n=project.images.findIndex(img=>img.id===key)
   position=n<0 ? Math.max(0,byCover(project)) : n
 }
 function setURL(push=false) {
-  const path='#'+[edition.id,project.id,current().id].join('/')
+  const path=overview?'#'+edition.id:'#'+[edition.id,project.id,current().id].join('/')
   if($('.draft-badge'))$('.draft-badge').hash=project.id
   if(location.hash!==path){
     try{history[push?'pushState':'replaceState'](null,'',path)}
     catch{location.hash=path}
   }
-  document.title=project.title+' · George Koutrios'
+  document.title=overview?'George Koutrios':project.title+' · George Koutrios'
 }
 function announce() {
   const pair = edition.layout==='pairs'&&!large.open
   const start=position-position%2
   $('#title').textContent=project.title
   $('#count').textContent=(pair ? (start+1)+'–'+Math.min(start+2,project.images.length):String(position+1))+' / '+project.images.length
-  $('#announce').textContent=project.title+' · '+$('#count').textContent
+  $('#announce').textContent=overview?'Projects':project.title+' · '+$('#count').textContent
+  $('#series span').textContent=project.title
+  $('#series small').textContent=$('#count').textContent
+  stage.querySelectorAll('.rail button').forEach((item,i)=>{
+    item.setAttribute('aria-current',String(overview?item.dataset.slug===project.id:i===position))
+  })
   strip.style.setProperty('--active',position)
   strip.style.setProperty('--total',project.images.length)
   stage.querySelectorAll('.salon .plate').forEach(el=>el.setAttribute('aria-current',String(Number(el.dataset.index)===position)))
@@ -138,7 +148,8 @@ function plate(i,expanded=false) {
   el.setAttribute('role','button')
   el.setAttribute('aria-label',expanded?'Close enlarged view':'Enlarge '+label(photo,i))
   const image=picture(photo,label(photo,i))
-  if(edition.layout==='sequence'&&!expanded&&i!==position) image.loading='lazy'
+  el.style.setProperty('--ratio',photo.width/photo.height)
+  if(scrolling()&&!expanded&&i!==position) image.loading='lazy'
   el.append(image)
   if(photo.caption&&!expanded) el.append(make('figcaption','',photo.caption))
   el.onclick=()=>expanded?closeLarge():openLarge(i)
@@ -250,6 +261,170 @@ function exchange(container,fresh,direction) {
   if(old&&incoming.length)Promise.allSettled(incoming.map(im=>im.decode())).then(enter)
   else enter()
 }
+// These layouts share the catalogue. Only the order of the opening spreads changes.
+function folioOrder(){
+  if(edition.layout!=='folio')return projects
+  const ids=['chaserrugg-2025','paris-2025','lissabon-2022','nyc-2','museum','amden','etzel_hirzel-winter-2023','hamburg']
+  const ordered=ids.map(id=>projects.find(p=>p.id===id)).filter(Boolean)
+  return ordered.concat(projects.filter(p=>!ordered.includes(p)))
+}
+function center(node, smooth=false){
+  if(!node)return
+  const bounds=node.getBoundingClientRect()
+  const top=stage.scrollTop+bounds.top-stage.getBoundingClientRect().top+(bounds.height-stage.clientHeight)/2
+  if(smooth&&!reduce.matches)stage.scrollTo({top,behavior:'smooth'})
+  else stage.scrollTop=top
+}
+function remember(){
+  if(!stage.querySelector('.overview'))return
+  bookmarks.set(site.dataset.layout,{y:stage.scrollTop,width:stage.clientWidth,height:stage.clientHeight})
+}
+function returnHome(){
+  if(!spreads())return
+  if(overview){
+    stage.scrollTo({top:0,behavior:reduce.matches?'instant':'smooth'})
+    return
+  }
+  overview=true
+  position=coverIndex(project)
+  setURL(true)
+  render(0,true)
+}
+function workLink(p, index){
+  const photo=p.images[coverIndex(p)]
+  const link=make('a','work')
+  link.href='#'+[edition.id,p.id,photo.id].join('/')
+  link.dataset.slug=p.id
+  link.setAttribute('aria-label',p.title)
+  link.style.setProperty('--ratio',photo.width/photo.height)
+  if(photo.height>photo.width)link.classList.add('portrait')
+  const image=picture(photo,photo.alt||p.title)
+  if(index>=4)image.loading='lazy'
+  if(index===0)image.fetchPriority='high'
+  const caption=make('span','work-caption',p.title)
+  caption.append(make('i','arrow'))
+  link.append(image,caption)
+  link.onclick=e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.button)return
+    e.preventDefault()
+    select(p,coverIndex(p),1,true)
+  }
+  return link
+}
+// Move the same photograph between the two compositions without a mask or a crop.
+function carry(source,target){
+  if(!source||!target||source.src!==target.src||reduce.matches)return false
+  const a=source.rect, b=target.getBoundingClientRect()
+  if(!a.width||!b.width||a.bottom<0||a.top>innerHeight||b.bottom<0||b.top>innerHeight)return false
+  const offset='translate3d('+(a.left-b.left)+'px,'+(a.top-b.top)+'px,0) scale('+(a.width/b.width)+')'
+  const holder=target.parentElement
+  holder.style.zIndex='3'
+  const animation=target.animate?.([{transformOrigin:'0 0',transform:offset},{transformOrigin:'0 0',transform:'none'}],
+    {duration:770,easing:'cubic-bezier(.65,0,.13,1)'})
+  if(animation)animation.onfinish=animation.oncancel=()=>holder.style.zIndex=''
+  return !!animation
+}
+function capture(image){
+  if(image&&image.complete&&image.naturalWidth)return {rect:image.getBoundingClientRect(),src:image.src}
+}
+function enterPage(container,source,target){
+  const moving=carry(source,target)
+  if(reduce.matches)return
+  const appear=(el,delay=0)=>{
+    el.animate?.([{opacity:0,translate:'0 28px'},{opacity:1,translate:'0 0'}],
+      {duration:730,delay,fill:'backwards',easing:'cubic-bezier(.19,.73,.19,1)'})
+  }
+  if('IntersectionObserver' in window){
+    reveal=new IntersectionObserver(entries=>{
+      for(const e of entries)if(e.isIntersecting){
+        reveal.unobserve(e.target)
+        appear(e.target)
+      }
+    },{root:stage,rootMargin:'0px 0px 2% 0px'})
+  }
+  let seen=0
+  for(const el of container.querySelectorAll('.work,.plate,.continue')){
+    const r=el.getBoundingClientRect()
+    if(moving&&el===target.parentElement){
+      const caption=el.querySelector('.work-caption')
+      if(caption)appear(caption,350)
+    }else if(r.top>=innerHeight||r.bottom<=0)reveal?.observe(el)
+    else appear(el,(moving?260:0)+Math.min(4,seen++)*65)
+  }
+}
+function rail(items){
+  const list=make('div','rail')
+  list.setAttribute('role','group')
+  list.setAttribute('aria-label',overview?'Projects':'Photographs in this project')
+  items.forEach((entry,i)=>{
+    const b=button('',overview?entry.title:label(entry,i),()=>{
+      if(overview)center(stage.querySelector('.work[data-slug="'+entry.id+'"]'),true)
+      else select(project,i)
+    },overview)
+    if(overview)b.dataset.slug=entry.id
+    else b.append(picture(entry,'',true))
+    list.append(b)
+  })
+  return list
+}
+function overviewPage(){
+  const order=folioOrder()
+  const list=make('section','overview')
+  order.forEach((p,i)=>list.append(workLink(p,i)))
+  if(edition.layout==='stream'){
+    list.style.setProperty('--first-ratio',list.firstElementChild.style.getPropertyValue('--ratio'))
+    list.append(rail(order))
+  }
+  return list
+}
+function storyPage(){
+  const run=make('section','story')
+  run.setAttribute('aria-label',project.title)
+  project.images.forEach((photo,i)=>{
+    const print=plate(i)
+    if(photo.height>photo.width)print.classList.add('portrait')
+    if(edition.layout==='contact'){
+      const no=make('span','print-no',String(i+1).padStart(2,'0'))
+      print.append(no)
+    }
+    run.append(print)
+  })
+  if(edition.layout==='stream'){
+    run.style.setProperty('--first-ratio',run.firstElementChild.style.getPropertyValue('--ratio'))
+    run.append(rail(project.images))
+  }
+  const order=folioOrder(), p=order[(order.indexOf(project)+1)%order.length]
+  const end=make('div','continue')
+  const link=workLink(p,5)
+  link.className='next-work'
+  link.setAttribute('aria-label','Next project, '+p.title)
+  link.querySelector('.work-caption').prepend(make('small','','Next project'))
+  end.append(button('link','All projects',returnHome,true),link)
+  run.append(end)
+  return run
+}
+function spread(){
+  const last=stage.firstElementChild
+  const origin=last?.matches('.overview')?last.querySelector('.work[data-slug="'+project.id+'"] img'):
+    last?.querySelector('.next-work[data-slug="'+project.id+'"] img')||last?.querySelector('.plate[data-index="'+coverIndex(project)+'"] img')
+  const source=capture(origin)
+  const page=overview?overviewPage():storyPage()
+  stage.replaceChildren(page)
+  stage.scrollTop=0
+  const selected=overview?page.querySelector('.work[data-slug="'+project.id+'"]'):page.querySelector('.plate[data-index="'+position+'"]')
+  if(overview){
+    const mark=bookmarks.get(edition.layout)
+    if(mark&&mark.width===stage.clientWidth&&mark.height===stage.clientHeight)stage.scrollTop=mark.y
+    else if(last?.matches('.story')||project!==projects[0]||edition.layout==='stream')center(selected)
+    if(last?.matches('.story'))selected?.focus({preventScroll:true})
+  }else{
+    if(position||edition.layout==='stream')center(selected)
+    if(last)stage.focus({preventScroll:true})
+  }
+  enterPage(page,source,selected?.querySelector('img'))
+  lastScrollTop=stage.scrollTop
+  site.classList.remove('away')
+}
 function sequence() {
   const run=make('section','sequence')
   project.images.forEach((_,i)=>run.append(plate(i)))
@@ -258,77 +433,123 @@ function sequence() {
   stage.replaceChildren(run)
   stage.scrollTop=0
   const node=run.children[position]
-  if(position)node.scrollIntoView({block:'center',behavior:'instant'})
+  if(position)center(node)
   transition(run,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}])
 }
-// Measure on the scrolling container so wide and tall windows use the same centre.
+// Keep native momentum. Each frame has its intrinsic ratio before the image arrives.
+function readScroll(){
+  scrollFrame=0
+  if(large.open||sheet.open||picker.open||!scrolling())return
+  const delta=stage.scrollTop-lastScrollTop
+  if(Math.abs(delta)>5||stage.scrollTop<24){
+    site.classList.toggle('away',stage.scrollTop>88&&delta>0&&edition.layout!=='stream')
+    lastScrollTop=stage.scrollTop
+  }
+  // A contact sheet has no single current frame until a picture is chosen.
+  if(edition.layout==='contact')return
+  const mid=stage.getBoundingClientRect().top+stage.clientHeight/2
+  let nearest,best=Infinity
+  for(const el of stage.querySelectorAll(overview?'.work':'.plate')){
+    const rect=el.getBoundingClientRect()
+    const distance=Math.abs(rect.top+rect.height/2-mid)
+    if(distance<best){best=distance;nearest=el}
+  }
+  if(!nearest)return
+  if(overview){
+    const p=projects.find(p=>p.id===nearest.dataset.slug)
+    if(p&&p!==project){project=p;position=coverIndex(p);announce()}
+  }else{
+    const index=Number(nearest.dataset.index)
+    if(index!==position){position=index;announce();setURL()}
+  }
+}
 stage.addEventListener('scroll',()=>{
-  if(edition.layout!=='sequence'||scrollFrame)return
-  scrollFrame=requestAnimationFrame(()=>{
-    scrollFrame=0
-    if(large.open||sheet.open||picker.open||edition.layout!=='sequence')return
-    const mid=stage.getBoundingClientRect().top+stage.clientHeight/2
-    let nearest=position,best=Infinity
-    for(const el of stage.querySelectorAll('.sequence .plate')){
-      const rect=el.getBoundingClientRect()
-      const distance=Math.abs(rect.top+rect.height/2-mid)
-      if(distance<best){best=distance;nearest=Number(el.dataset.index)}
-    }
-    if(nearest!==position){position=nearest;announce();setURL()}
-  })
+  if(scrolling()&&!scrollFrame)scrollFrame=requestAnimationFrame(readScroll)
 },{passive:true})
 function render(direction=0,rebuild=false) {
   if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0}
+  remember()
+  reveal?.disconnect()
+  site.dataset.page=overview?'overview':'project'
+  site.classList.remove('away')
+  stage.setAttribute('aria-label',overview?'Projects':'Photographs')
   site.dataset.navigation=edition.navigation
   site.dataset.layout=edition.layout
   if(rebuild||previous!==project)navigation()
-  if(edition.layout==='sequence')sequence()
+  if(spreads())spread()
+  else if(edition.layout==='sequence')sequence()
   else if(edition.layout==='salon'){
     const shown=stage.querySelector('.salon')
     if(!shown||previous!==project||rebuild)salon()
     else shown.children[position].scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'})
   }
   else{
-    if(stage.querySelector('.sequence,.salon'))stage.replaceChildren()
+    if(stage.querySelector('.sequence,.salon,.overview,.story'))stage.replaceChildren()
     stage.scrollTop=0
     exchange(stage,frame(),direction)
   }
   announce()
   previous=project
-  if(!['sequence','salon','reel'].includes(edition.layout)&&!navigator.connection?.saveData) {
+  lastScrollTop=stage.scrollTop
+  if(!spreads()&&!['sequence','salon','reel'].includes(edition.layout)&&!navigator.connection?.saveData) {
     for(const i of [-1,1])picture(adjacent(i))
   }
 }
 function select(p,n,dir=0,push=false) {
   const old=position, changed=p!==project
+  overview=false
   project=p;position=wrap(n,p.images.length)
   setURL(push||changed)
   if(large.open){
     exchange(wall,frame(true),dir)
     announce()
-  }else if(!changed&&edition.layout==='sequence'&&stage.querySelector('.sequence')&&!push){
-    stage.querySelector('[data-index="'+position+'"]')?.scrollIntoView({block:'center',behavior:reduce.matches?'instant':'smooth'})
+  }else if(!changed&&scrolling()&&stage.querySelector('.sequence,.story')&&!push){
+    center(stage.querySelector('.plate[data-index="'+position+'"]'),true)
     announce()
   }else if(changed||old!==position||push)render(dir||Math.sign(position-old),changed)
 }
 function step(direction) {
+  if(overview){
+    const order=folioOrder()
+    const p=order[wrap(order.indexOf(project)+direction,order.length)]
+    center(stage.querySelector('.work[data-slug="'+p.id+'"]'),true)
+    return
+  }
   let n=position+direction
   if(edition.layout==='pairs'&&!large.open)n=position-position%2+2*direction
   if(n<0||n>=project.images.length){
-    const next=projects[wrap(projects.indexOf(project)+direction,projects.length)]
+    const order=spreads()?folioOrder():projects
+    const next=order[wrap(order.indexOf(project)+direction,order.length)]
     select(next,n<0?next.images.length-1:0,direction,true)
   }else select(project,n,direction)
 }
 function openLarge(i) {
-  position=i;setURL()
-  wall.replaceChildren(frame(true));openDialog(large)
+  if(overview)return
+  const source=spreads()?capture(stage.querySelector('.plate[data-index="'+i+'"] img')):null
+  position=i;setURL();announce()
+  openedFrom={project,i}
+  wall.replaceChildren(frame(true))
+  if(source){
+    large.showModal()
+    carry(source,wall.querySelector('img'))
+    transition(large,[{backgroundColor:'transparent'},{backgroundColor:'white'}],420)
+  }else openDialog(large)
 }
 function closeLarge(){
   if(!large.open)return
-  closeDialog(large,()=>{
+  const same=scrolling()&&openedFrom?.project===project
+  const source=spreads()?capture(wall.querySelector('.frame:last-child img')):null
+  const restore=()=>{
     wall.replaceChildren()
-    render(0,previous!==project)
-  })
+    if(same){
+      const node=stage.querySelector('.plate[data-index="'+position+'"]')
+      if(openedFrom.i!==position)center(node)
+      announce()
+      if(source)carry(source,node.querySelector('img'))
+    }else render(0,previous!==project)
+  }
+  if(source&&same){large.close();restore()}
+  else closeDialog(large,restore)
 }
 function showSheet(kind){
   const listing=edition.index==='list'
@@ -340,7 +561,8 @@ function showSheet(kind){
       grid.querySelector('.active')?.classList.remove('active')
       el.classList.add('active')
     }
-    projects.forEach((p,i)=>{
+    const order=spreads()?folioOrder():projects
+    order.forEach((p,i)=>{
       const b=button('project',p.title,()=>{
         select(p,Math.max(0,byCover(p)),0,true)
         closeDialog(sheet)
@@ -373,7 +595,7 @@ function showSheet(kind){
 }
 function showPicker(){
   if(picker.open){closeDialog(picker);return}
-  if(large.open){large.close();wall.replaceChildren();render()}
+  if(large.open){large.close();wall.replaceChildren();render(0,previous!==project)}
   if(sheet.open)sheet.close()
   const versions=$('#versions')
   versions.replaceChildren()
@@ -381,18 +603,21 @@ function showPicker(){
     const b=button('edition',ed.id+' '+ed.name,()=>{
       const same=edition===ed
       edition=ed
+      if(!spreads())overview=false
       try{localStorage.setItem('gk-edition',ed.id)}catch{}
       if(!same){setURL(true);render(0,true)}
       closeDialog(picker)
     })
     b.setAttribute('aria-current',String(ed===edition))
-    const mini=make('span','mini '+({pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed'}[ed.layout]||''))
+    const mini=make('span','mini '+({pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed',folio:'book',contact:'sheets',stream:'river'}[ed.layout]||''))
     const start=position-position%2
     const previews={
       single:[current()],pairs:project.images.slice(start,start+2),
       sequence:[current(),adjacent(1)],reel:[adjacent(-1),current(),adjacent(1)],
       salon:Array.from({length:4},(_,i)=>project.images[wrap(position+i,project.images.length)]),
-      cover:[current()]
+      cover:[current()],folio:folioOrder().slice(0,2).map(p=>p.images[coverIndex(p)]),
+      contact:projects.slice(0,8).map(p=>p.images[coverIndex(p)]),
+      stream:[current(),adjacent(1)]
     }
     for(const photo of previews[ed.layout]||previews.single)mini.append(picture(photo,'',true))
     b.append(mini,make('b','',ed.id),document.createTextNode(ed.name))
@@ -405,7 +630,8 @@ function showPicker(){
 }
 $('#index').onclick=$('#title').onclick=()=>showSheet('index')
 $('#info').onclick=()=>showSheet('info')
-$('#home').onclick=()=>select(projects[0],Math.max(0,byCover(projects[0])),0,true)
+$('#back').onclick=$('#series').onclick=returnHome
+$('#home').onclick=()=>spreads()?returnHome():select(projects[0],Math.max(0,byCover(projects[0])),0,true)
 $('#expand').onclick=()=>openLarge(position)
 $('.dismiss').onclick=closeLarge
 $('#close-sheet').onclick=()=>closeDialog(sheet)
@@ -430,6 +656,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(sheet.open)return
+  if(key==='escape'&&!large.open&&spreads()&&!overview){e.preventDefault();returnHome();return}
   if(key==='f'&&!e.repeat){e.preventDefault();large.open?closeLarge():openLarge(position)}
   if(key==='i'&&!large.open&&!e.repeat)showSheet('index')
   if(['arrowleft','arrowright'].includes(key)){
