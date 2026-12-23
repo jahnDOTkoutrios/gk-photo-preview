@@ -342,9 +342,11 @@ function exchange(container,fresh,direction) {
       return
     }
     if(container===wall){
+      // Start the lock from the painted frame, even on a slow connection.
+      snap.painted=performance.now()
       const travel=(direction||1)*44
       const exit=transition(old,[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-travel)+'px'}],330)
-      transition(fresh,[{opacity:0,translate:'0 '+travel+'px'},{opacity:1,translate:'0 0'}],425)
+      transition(fresh,[{opacity:0,translate:'0 '+travel+'px'},{opacity:1,translate:'0 0'}],snapDuration)
       afterFade(exit,()=>old.remove())
       return
     }
@@ -820,7 +822,8 @@ function spread(){
   }
   enterPage(page,source,selected?.querySelector('img'))
   lastScrollTop=scroller.scrollTop
-  site.classList.toggle('away',overview&&scroller.scrollTop>70&&autoHide())
+  // Restoring the saved Atlas offset is navigation, not a downward scroll.
+  if(edition.layout!=='atlas')site.classList.toggle('away',overview&&scroller.scrollTop>70&&autoHide())
 }
 function sequence() {
   const run=make('section','sequence')
@@ -972,29 +975,39 @@ function step(direction) {
     select(next,n<0?next.images.length-1:0,direction,!inFlow())
   }else select(project,n,direction)
 }
-// A flick advances once. Re-arm after a short rest, a reversal, or
-// sustained input. Never keep discarding events until the wheel stops.
-let wheelTime=-Infinity,wheelStep=-Infinity,wheelSum=0,wheelDirection=0
+// Trackpad momentum can last well beyond the transition. A falling
+// stream belongs to the same flick, even when it travels hundreds of pixels.
+const snapDuration=425
+const snap={time:-Infinity,painted:-Infinity,direction:0,peak:0,last:0,sum:0,taken:false}
 large.addEventListener('wheel',e=>{
   if(!large.open||e.ctrlKey||e.metaKey)return
   e.preventDefault()
   const now=performance.now()
   const delta=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
   if(!delta)return
-  const direction=Math.sign(delta)
-  const idle=now-wheelTime>115
-  wheelTime=now
-  if(idle||direction!==wheelDirection&&Math.abs(delta)>10){
-    wheelSum=0
-    wheelStep=-Infinity
-  }else if(direction!==wheelDirection)return
-  wheelDirection=direction
-  const repeat=now-wheelStep
-  if(repeat<400||repeat<850&&Math.abs(delta)<3)return
-  wheelSum+=Math.min(Math.abs(delta),100)
-  if(wheelSum>=32&&!wall.querySelector('[data-pending]')){
-    wheelStep=now
-    wheelSum=0
+  const direction=Math.sign(delta),amount=Math.abs(delta)
+  const pause=now-snap.time>160
+  snap.time=now
+  const age=now-snap.painted
+  const ready=age>=snapDuration&&!wall.querySelector('[data-pending]')
+  // A new push can start before the previous flick has completely stopped.
+  const push=amount>=12&&amount>snap.last*2.2
+  const reverse=direction!==snap.direction&&amount>10
+  if(pause||reverse||(push&&snap.taken&&ready)){
+    snap.direction=direction
+    snap.peak=snap.sum=0
+    snap.taken=false
+  }
+  if(direction!==snap.direction)return
+  snap.last=amount
+  snap.peak=Math.max(snap.peak,amount)
+  if(!ready){snap.taken=true;return}
+  // Allow a deliberate steady scroll to advance at a readable pace.
+  if(snap.taken&&(age<720||amount<Math.max(4,snap.peak*.7)))return
+  snap.sum+=amount
+  if(snap.sum>=32){
+    snap.taken=true
+    snap.sum=0
     step(direction)
   }
 },{passive:false})
@@ -1005,13 +1018,12 @@ function openLarge(i,owner=project) {
   const source=spreads()?capture(printNode(i)?.querySelector('img')):null
   position=i;setURL();announce()
   openedFrom={project,i}
-  wheelTime=wheelStep=-Infinity
-  wheelSum=wheelDirection=0
+  snap.time=snap.painted=-Infinity
   wall.replaceChildren(frame(true))
   if(source){
     large.showModal()
     carry(source,wall.querySelector('img'))
-    transition(large,[{backgroundColor:'rgb(255 255 255 / 0)'},{backgroundColor:'rgb(0 0 0 / .84)'}],420)
+    transition(large,[{backgroundColor:'transparent'},{backgroundColor:getComputedStyle(large).backgroundColor}],420)
   }else openDialog(large)
 }
 function releasePrint(){

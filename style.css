@@ -100,7 +100,7 @@ dialog::backdrop{background:transparent}
 .mini.flow img+img{top:72%;left:59%;height:45%}
 .edition[aria-current=true] .mini{border-color:var(--ink)}
 body:has(#large[open]) #back{visibility:hidden}
-#large{overflow:hidden;background:rgb(0 0 0 / .84);color:white}
+#large{overflow:hidden;background:rgb(0 0 0 / .94);color:white}
 #wall{position:absolute;inset:0}
 #wall figure{cursor:zoom-out}
 #wall figure img{
@@ -721,7 +721,16 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
  color:#888;transition:color .32s,translate .46s var(--ease)
 }
 .directory button[aria-current=true]{color:#101010;translate:.86em 0}
-.directory button:hover{color:#101010}
+/* Ink lingers briefly behind the pointer. Only the current series has a dot. */
+@media(hover:hover) and (pointer:fine){
+ .directory button:not([aria-current=true]){
+   transition:color .7s .07s cubic-bezier(.3,0,.22,1),translate .62s var(--ease)
+ }
+ .directory button:not([aria-current=true]):hover{
+   color:#101010;translate:3px 0;transition:color 0s,translate .16s var(--ease)
+ }
+}
+.directory button:focus-visible{color:#101010}
 .directory button:before{
  content:"";height:4px;width:4px;background:currentColor;border-radius:50%;
  position:absolute;left:-.84em;top:calc(50% - 2px);opacity:0;transition:opacity .24s
