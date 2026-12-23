@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Projekte · George Koutrios</title>
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="../catalog.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../index.html" class="name" title="Zum Portfolio">george koutrios</a>
+    <div class="actions">
+      <span id="status" role="status">Entwurf nur auf diesem Gerät</span>
+      <a id="preview" href="../index.html?draft">Vorschau</a>
+      <button id="undo" disabled>Rückgängig</button>
+      <button class="solid" id="export" disabled>Exportieren</button>
+    </div>
+  </header>
+  <aside id="conflict" hidden>
+    Der Katalog hat sich geändert. Dein früherer Entwurf bleibt separat gespeichert.
+    <button>Früheren Entwurf herunterladen</button>
+  </aside>
+  <main>
+    <section id="overview">
+      <h1>Projekte</h1>
+      <div class="projects"></div>
+    </section>
+    <section id="project" hidden>
+      <a href="#projects" class="back">Alle Projekte</a>
+      <label class="title">
+        <input type="text" aria-label="Projekttitel" id="title" required autocomplete="off" spellcheck="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M4 20l4.5-1L21 6.5 17.5 3 5 15.5zM14.5 6l3.5 3.5"/>
+        </svg>
+      </label>
+      <div class="toolbar">
+        <label for="position">Position</label>
+        <select id="position"></select>
+        <span id="total"></span>
+        <button id="cover"></button>
+        <button id="enlarge">Grossansicht</button>
+      </div>
+      <div class="photos"></div>
+    </section>
+    <noscript>Bitte JavaScript aktivieren, um die Projekte zu bearbeiten.</noscript>
+  </main>
+  <dialog aria-label="Grossansicht">
+    <div class="tools">
+      <span id="count"></span>
+      <button id="previous">Zurück</button>
+      <button id="next">Weiter</button>
+      <button id="close" autofocus>Schliessen</button>
+    </div>
+    <img id="full" alt="">
+    <p id="caption"></p>
+  </dialog>
+</body>
+</html>

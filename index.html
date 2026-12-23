@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="white">
+  <meta name="robots" content="noindex,nofollow">
+  <title>George Koutrios</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="editions.js"></script>
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <div id="site">
+    <header>
+      <button class="wordmark" id="home">george koutrios</button>
+      <nav aria-label="Portfolio">
+        <button id="index" class="link" aria-haspopup="dialog"><i class="gridmark" aria-hidden="true"></i>Index</button>
+        <button id="info" class="link" aria-haspopup="dialog">Info</button>
+      </nav>
+    </header>
+    <main id="stage" tabindex="-1" aria-label="Photographs"></main>
+    <footer>
+      <button id="title" class="link" aria-haspopup="dialog"></button>
+      <div id="strip" role="group" aria-label="Photographs in this project"></div>
+      <div class="controls">
+        <span id="count" aria-hidden="true"></span>
+        <button id="expand" aria-label="Enlarge photograph" title="Enlarge (F)">
+          <svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <path d="M2 8V2h6M14 2h6v6M20 14v6h-6M8 20H2v-6"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+    <div id="announce" aria-live="polite" class="sr"></div>
+  </div>
+  <dialog id="sheet" aria-labelledby="heading">
+    <div class="sheet-head"><h1 id="heading"></h1><button id="close-sheet" class="link">Close <i class="cross"></i></button></div>
+    <div id="panel"></div>
+  </dialog>
+  <dialog id="designs" aria-label="Designs">
+    <div class="sheet-head"><h2>Designs</h2><button class="link" aria-label="Close designs" id="close-designs"><i class="cross"></i></button></div>
+    <div id="versions"></div>
+    <div class="prototype"><a href="studio/index.html" class="link" id="open-studio">Studio</a><span>CMS preview</span></div>
+  </dialog>
+  <dialog id="large" aria-label="Enlarged photograph">
+    <div id="wall"></div>
+    <button class="dismiss" aria-label="Close enlarged view"><i class="cross"></i></button>
+  </dialog>
+  <noscript>George Koutrios · <a href="https://georgekoutrios.photo/">Photography</a></noscript>
+</body>
+</html>
