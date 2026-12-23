@@ -7,7 +7,7 @@ const large = $('#large'), wall = $('#wall'), picker = $('#designs'), reduce = m
 // Read an editor draft only for an explicit preview in the same browser.
 if(new URLSearchParams(location.search).has('draft')){
   const status=make('a','draft-badge','Zurück zum Entwurf')
-  status.href=$('#open-studio').getAttribute('href')
+  status.href='studio/index.html'
   try{
     const editorPath=new URL(status.href,location.href).pathname
     const saved=JSON.parse(localStorage.getItem('gk.studio.1:'+editorPath))
@@ -320,7 +320,7 @@ function exchange(container,fresh,direction) {
 }
 // These layouts share the catalogue. Only the order of the opening spreads changes.
 function folioOrder(){
-  if(!continuous())return projects
+  if(!continuous()||window.GK.ordered)return projects
   const ids=['chaserrugg-2025','paris-2025','lissabon-2022','nyc-2','museum','amden','etzel_hirzel-winter-2023','hamburg']
   const ordered=ids.map(id=>projects.find(p=>p.id===id)).filter(Boolean)
   return ordered.concat(projects.filter(p=>!ordered.includes(p)))
@@ -1089,8 +1089,23 @@ window.addEventListener('hashchange',()=>{
   for(const d of [picker,sheet,large])if(d.open)d.close()
   stateFromURL();render(0,true);setURL()
 })
-stateFromURL()
-render(0,true)
-setURL()
-site.removeAttribute('data-loading')
+function begin(){
+  stateFromURL()
+  render(0,true)
+  setURL()
+  site.removeAttribute('data-loading')
+}
+if(window.parent!==window&&new URLSearchParams(location.search).has('studio-preview')){
+  const receive=e=>{
+    if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='studio-preview')return
+    window.removeEventListener('message',receive)
+    window.GK.ordered=true
+    projects.splice(0,projects.length,...e.data.catalog.projects)
+    projectMap.clear()
+    projects.forEach(p=>projectMap.set(p.id,p))
+    begin()
+  }
+  window.addEventListener('message',receive)
+  window.parent.postMessage('studio-ready',location.origin)
+}else begin()
 })()

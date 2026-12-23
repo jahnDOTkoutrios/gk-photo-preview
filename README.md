@@ -19,6 +19,6 @@ The homepage opens in Atlas. The introduction and contact links sit above the pr
 
 Choose **Copy link** in Designs to share a specific layout and photograph.
 
-Studio saves drafts in the browser. It can export changes for review and has no access to the published site.
+Studio at staging/index.html stores this demo’s edits in IndexedDB. Uploads and previews stay on this browser. Editing this public demo cannot alter GitHub Pages. The original export-only editor remains at studio/index.html.
 
 Photography © George Koutrios. Design by Jahn Koutrios.

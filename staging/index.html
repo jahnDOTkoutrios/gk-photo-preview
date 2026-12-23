@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="storage" content="local">
+<title>Studio · George Koutrios</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="editor.css?v=83dda36c35">
+<script src="../catalog.js?v=32003c5123" defer></script>
+<script src="editor.js?v=23b7734043" defer></script>
+</head>
+<body>
+<form id="login" hidden>
+  <h1>george koutrios</h1>
+  <input aria-label="Passwort" name="password" type="password" autocomplete="current-password" required placeholder="Passwort">
+  <button class="primary">Anmelden</button><p role="alert"></p>
+</form>
+<div id="app" hidden>
+<header><a class="brand" href="#projects">george koutrios</a><span role="status" id="status"></span>
+<nav><button id="undo">Rückgängig</button><button id="preview">Vorschau</button><button class="primary" id="publish">Veröffentlichen</button></nav></header>
+<main>
+<div class="bar">
+ <button id="back" hidden>Alle Projekte</button>
+ <h1 id="heading">Projekte</h1>
+ <input hidden id="title" maxlength="100" aria-label="Projekttitel" required>
+ <span id="amount"></span>
+ <button class="primary" id="add">Neues Projekt</button>
+</div>
+<section class="options" hidden>
+ <label>Projektposition <select id="position"></select></label>
+ <button id="archive">Projekt entfernen</button>
+</section>
+<div id="grid"></div>
+<div class="selection" hidden>
+ <label>Bild <select id="place"></select></label>
+ <button id="cover">Als Titelbild</button><button id="remove">Entfernen</button>
+</div>
+<input id="files" type="file" accept="image/jpeg,image/webp,image/png" multiple hidden>
+</main>
+<footer><button id="export">Katalog exportieren</button><button id="restore" hidden>Letzte Version laden</button><button id="logout" hidden>Abmelden</button></footer>
+</div>
+<dialog id="new"><form id="create"><h2>Neues Projekt</h2><input id="name" maxlength="100" aria-label="Projektname" placeholder="Projektname" required>
+<label class="choose">Bilder auswählen<input id="initial" type="file" accept="image/jpeg,image/webp,image/png" multiple required></label>
+<div class="row"><button type="button" data-dismiss>Abbrechen</button><button class="primary">Erstellen</button></div></form></dialog>
+<dialog id="confirm"><h2></h2><p></p><div class="row"><button data-dismiss>Abbrechen</button><button class="primary" id="accept"></button></div></dialog>
+<dialog id="proof"><iframe title="Portfolio"></iframe><button data-dismiss>Zurück zum Entwurf</button></dialog>
+</body>
+</html>
