@@ -12,9 +12,11 @@ if(new URLSearchParams(location.search).has('draft')){
     const editorPath=new URL(status.href,location.href).pathname
     const saved=JSON.parse(localStorage.getItem('gk.studio.1:'+editorPath))
     const clean=Object.fromEntries(projects.map(p=>[p.id,{title:p.title,cover:p.cover||p.images[0].id,order:p.images.map(im=>im.id)}]))
-    if(saved&&JSON.stringify(saved.base)===JSON.stringify(clean)){
+    const count=Object.keys(saved?.base||{}).length
+    const prefix=Object.fromEntries(Object.entries(clean).slice(0,count))
+    if(count&&JSON.stringify(saved.base)===JSON.stringify(prefix)&&Object.keys(saved.draft).length===count){
       const all=projects.map(p=>{
-        const item=saved.draft[p.id]
+        const item=Object.hasOwn(prefix,p.id)?saved.draft[p.id]:clean[p.id]
         const order=item.order.map(id=>p.images.find(im=>im.id===id))
         if(!item.title.trim()||order.some(im=>!im)||order.length!==p.images.length||
            new Set(order).size!==p.images.length||!item.order.includes(item.cover))throw Error('Invalid draft')
@@ -33,10 +35,20 @@ const label = (photo,n) => photo.alt || project.title + ', ' + (n+1) + ' / ' + p
 const wrap = (i,size) => (i % size + size) % size
 const sibling = direction => projects[wrap(projects.indexOf(project)+direction,projects.length)]
 const spreads = () => edition.navigation==='folio'
+const continuous=()=>!!edition.continuous
+const inFlow=()=>continuous()&&!overview
 const scrolling = () => spreads() || edition.layout==='sequence'
 const coverIndex = p => Math.max(0,byCover(p))
 let overview=false, reveal, lastScrollTop=0, openedFrom
 const bookmarks=new Map()
+const chapterNodes=new Map()
+const projectMap=new Map(projects.map(p=>[p.id,p]))
+const printNode=(i,p=project)=>(inFlow()?chapterNodes.get(p.id):stage)?.querySelector('.plate[data-index="'+i+'"]')
+// Tab focus gets a custom marker. Pointer, shortcut and dialog focus stay quiet.
+window.addEventListener('keydown',e=>{
+  if(e.key==='Tab')document.documentElement.classList.add('tabbing')
+},true)
+window.addEventListener('pointerdown',()=>document.documentElement.classList.remove('tabbing'),true)
 if('scrollRestoration' in history)history.scrollRestoration='manual'
 function adjacent(direction) {
   const n=position+direction
@@ -56,12 +68,13 @@ function button(cls, name, action, visible=false) {
   b.onclick = action
   return b
 }
-function picture(photo, alt='', small=false) {
+function picture(photo, alt='', small=false, lazy=false) {
   const image = new Image()
   image.width = photo.width
   image.height = photo.height
   image.alt = alt
   image.draggable = false
+  if(lazy)image.loading='lazy'
   image.src = (small && photo.thumb) || photo.src
   return image
 }
@@ -106,8 +119,16 @@ function announce() {
   $('#title').textContent=project.title
   $('#count').textContent=(pair ? (start+1)+'–'+Math.min(start+2,project.images.length):String(position+1))+' / '+project.images.length
   $('#announce').textContent=overview?'Projects':project.title+' · '+$('#count').textContent
-  $('#series span').textContent=project.title
-  $('#series small').textContent=$('#count').textContent
+  const name=$('#series span'),counter=$('#series small')
+  if(name.textContent!==project.title){
+    name.textContent=project.title
+    if(inFlow())transition(name,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],470)
+  }
+  if(counter.textContent!==$('#count').textContent){
+    counter.textContent=$('#count').textContent
+    if(inFlow())transition(counter,[{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],340)
+  }
+  if(inFlow())syncChapter()
   stage.querySelectorAll('.rail button').forEach((item,i)=>{
     item.setAttribute('aria-current',String(overview?item.dataset.slug===project.id:i===position))
   })
@@ -144,19 +165,19 @@ function navigation() {
     })
   }
 }
-function plate(i,expanded=false) {
-  const photo=project.images[i]
+function plate(i,expanded=false,owner=project) {
+  const photo=owner.images[i]
+  const description=photo.alt||owner.title+', '+(i+1)+' / '+owner.images.length
   const el=make('figure','plate')
   el.dataset.index=i
   el.tabIndex=0
   el.setAttribute('role','button')
-  el.setAttribute('aria-label',expanded?'Close enlarged view':'Enlarge '+label(photo,i))
-  const image=picture(photo,label(photo,i))
+  el.setAttribute('aria-label',expanded?'Close enlarged view':'Enlarge '+description)
+  const image=picture(photo,description,false,scrolling()&&!expanded&&(owner!==project||i!==position))
   el.style.setProperty('--ratio',photo.width/photo.height)
-  if(scrolling()&&!expanded&&i!==position) image.loading='lazy'
   el.append(image)
   if(photo.caption&&!expanded) el.append(make('figcaption','',photo.caption))
-  el.onclick=()=>expanded?closeLarge():openLarge(i)
+  el.onclick=()=>expanded?closeLarge():openLarge(i,owner)
   el.onkeydown=e=>{
     if(['Enter',' '].includes(e.key)){e.preventDefault();el.click()}
   }
@@ -267,7 +288,7 @@ function exchange(container,fresh,direction) {
 }
 // These layouts share the catalogue. Only the order of the opening spreads changes.
 function folioOrder(){
-  if(edition.layout!=='folio')return projects
+  if(!continuous())return projects
   const ids=['chaserrugg-2025','paris-2025','lissabon-2022','nyc-2','museum','amden','etzel_hirzel-winter-2023','hamburg']
   const ordered=ids.map(id=>projects.find(p=>p.id===id)).filter(Boolean)
   return ordered.concat(projects.filter(p=>!ordered.includes(p)))
@@ -302,11 +323,14 @@ function workLink(p, index){
   link.setAttribute('aria-label',p.title)
   link.style.setProperty('--ratio',photo.width/photo.height)
   if(photo.height>photo.width)link.classList.add('portrait')
-  const image=picture(photo,photo.alt||p.title)
-  if(index>=4)image.loading='lazy'
+  const image=picture(photo,photo.alt||p.title,false,index>=4)
   if(index===0)image.fetchPriority='high'
   const caption=make('span','work-caption',p.title)
-  caption.append(make('i','arrow'))
+  if(continuous()){
+    const count=make('small','work-total',String(p.images.length).padStart(2,'0'))
+    count.setAttribute('aria-hidden','true')
+    caption.append(count)
+  }
   link.append(image,caption)
   link.onclick=e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.button)return
@@ -348,30 +372,182 @@ function fadeNeighbours(last,origin){
     fade.onfinish=fade.oncancel=()=>copy.remove()
   }
 }
+// Set the initial state before paint. Only the picture moves, keeping its
+// measured frame steady for deep links, keyboard navigation and scroll tracking.
+function entrance(root,nodes,hero=null){
+  if(reduce.matches)return
+  const visibleHeight=root.clientHeight||innerHeight
+  const appear=(el,delay)=>{
+    const image=el.querySelector('img')
+    const show=()=>{
+      if(!el.isConnected||!el.hasAttribute('data-wait'))return
+      el.removeAttribute('data-wait')
+      if(reduce.matches)return
+      const eased={duration:950,delay,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'}
+      ;(image||el).animate?.([
+        {opacity:0,transform:'translate3d(0,42px,0)'},
+        {opacity:1,transform:'translate3d(0,0,0)'}
+      ],eased)
+      const caption=el.querySelector('.work-caption,.label')
+      caption?.animate?.([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{...eased,duration:670,delay:delay+125})
+    }
+    if(!image||image.complete)return show()
+    image.addEventListener('load',show,{once:true})
+    image.addEventListener('error',show,{once:true})
+  }
+  const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{
+    let rank=0
+    for(const e of entries){
+      if(!e.isIntersecting||e.intersectionRatio<.015)continue
+      observer.unobserve(e.target)
+      appear(e.target,Math.min(rank++,3)*68)
+    }
+  },{root,threshold:[0,.015]}):null
+  let rank=0
+  for(const el of nodes){
+    if(hero&&el===hero.parentElement){
+      const caption=el.querySelector('.work-caption')
+      if(caption)caption.animate?.([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:550,delay:395,fill:'backwards'})
+      continue
+    }
+    const r=el.getBoundingClientRect()
+    const onScreen=r.top<visibleHeight&&r.bottom>0
+    if(!onScreen&&!observer)continue
+    el.setAttribute('data-wait','')
+    if(onScreen)appear(el,(hero?265:50)+Math.min(4,rank++)*115)
+    else observer.observe(el)
+  }
+  return observer
+}
 function enterPage(container,source,target){
   const moving=carry(source,target)
-  if(reduce.matches)return
-  const appear=(el,delay=0)=>{
-    el.animate?.([{opacity:0,translate:'0 28px'},{opacity:1,translate:'0 0'}],
-      {duration:730,delay,fill:'backwards',easing:'cubic-bezier(.19,.73,.19,1)'})
+  reveal=entrance(stage,container.querySelectorAll('.work,.plate,.continue,.seam,.all-projects'),moving?target:null)
+}
+// Every project contributes its own sequence. Only nearby images are requested.
+// The title and thumbnail strip follow the print passing the middle of the window.
+let destination=null, destinationTimer, measurements=[], geometry
+function cancelDestination(){
+  clearTimeout(destinationTimer)
+  destination=null
+}
+function finishDestination(){
+  if(!destination)return
+  cancelDestination()
+  readScroll()
+}
+stage.addEventListener('scrollend',finishDestination)
+for(const event of ['wheel','pointerdown','touchstart']){
+  stage.addEventListener(event,cancelDestination,{passive:true})
+}
+function alignPrint(node,smooth=false){
+  if(!node)return
+  cancelDestination()
+  const rect=node.getBoundingClientRect()
+  const first=node.dataset.index==='0'
+  const offset=first?parseFloat(getComputedStyle(node.parentElement).paddingTop)||0:(stage.clientHeight-rect.height)/2
+  const top=Math.max(0,stage.scrollTop+rect.top-stage.getBoundingClientRect().top-offset)
+  if(smooth&&!reduce.matches&&Math.abs(stage.scrollTop-top)>1){
+    destination=node
+    // scrollend isn't available in all browsers.
+    destinationTimer=setTimeout(finishDestination,1100)
+    stage.scrollTo({top,behavior:'smooth'})
+  }else stage.scrollTop=top
+}
+function measureFlow(){
+  if(!inFlow())return
+  const y=stage.scrollTop-stage.getBoundingClientRect().top
+  measurements=[]
+  for(const [slug,chapter] of chapterNodes){
+    for(const el of chapter.querySelectorAll('.plate')){
+      const r=el.getBoundingClientRect()
+      measurements.push({p:projectMap.get(slug),i:Number(el.dataset.index),mid:y+r.top+r.height/2})
+    }
   }
-  if('IntersectionObserver' in window){
-    reveal=new IntersectionObserver(entries=>{
-      for(const e of entries)if(e.isIntersecting){
-        reveal.unobserve(e.target)
-        appear(e.target)
-      }
-    },{root:stage,rootMargin:'0px 0px 2% 0px'})
+}
+function locatePrint(){
+  if(destination||!measurements.length)return
+  const y=stage.scrollTop+stage.clientHeight/2
+  let low=0,high=measurements.length-1
+  while(low<high){
+    const n=(low+high)>>1
+    if(y>(measurements[n].mid+measurements[n+1].mid)/2)low=n+1
+    else high=n
   }
-  let seen=0
-  for(const el of container.querySelectorAll('.work,.plate,.continue')){
-    const r=el.getBoundingClientRect()
-    if(moving&&el===target.parentElement){
-      const caption=el.querySelector('.work-caption')
-      if(caption)appear(caption,350)
-    }else if(r.top>=innerHeight||r.bottom<=0)reveal?.observe(el)
-    else appear(el,(moving?260:0)+Math.min(4,seen++)*65)
+  const frame=measurements[stage.scrollTop<6?0:low]
+  if(frame.p===project&&frame.i===position)return
+  previous=project=frame.p
+  position=frame.i
+  announce()
+  setURL()
+}
+function syncChapter(){
+  const active=chapterNodes.get(project.id), book=stage.querySelector('.chapters')
+  if(!book||!active)return
+  if(!active.classList.contains('active')){
+    book.querySelector('.story.active')?.classList.remove('active')
+    active.classList.add('active')
+    book.querySelectorAll('.directory button').forEach(item=>item.setAttribute('aria-current',String(item.dataset.slug===project.id)))
   }
+  const old=book.querySelector('.rail')
+  if(old?.dataset.slug===project.id)return
+  const list=rail(project.images)
+  list.dataset.slug=project.id
+  if(old)old.replaceWith(list)
+  else book.prepend(list)
+  if(!reduce.matches)[...list.children].forEach((el,i)=>el.querySelector('img').animate?.(
+    [{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],
+    {duration:510,delay:i*34,fill:'backwards',easing:'cubic-bezier(.2,.74,.2,1)'}))
+}
+function continuousPage(){
+  const book=make('div','chapters'), order=folioOrder()
+  if(edition.layout==='atlas'){
+    const directory=make('div','directory')
+    directory.setAttribute('role','group')
+    directory.setAttribute('aria-label','Projects')
+    for(const item of order){
+      const b=button('',item.title,()=>select(item,coverIndex(item),0,true),true)
+      b.dataset.slug=item.id
+      directory.append(b)
+    }
+    book.append(directory)
+    if(!reduce.matches)[...directory.children].forEach((b,i)=>b.animate?.(
+      [{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
+      {duration:485,delay:i*22,fill:'backwards',easing:'cubic-bezier(.16,.7,.3,1)'}))
+  }
+  for(const [n,p] of order.entries()){
+    if(n){
+      const seam=make('h2','seam',p.title)
+      seam.setAttribute('aria-hidden','true')
+      book.append(seam)
+    }
+    const chapter=make('section','story')
+    chapter.dataset.slug=p.id
+    chapter.setAttribute('aria-label',p.title)
+    p.images.forEach((photo,i)=>{
+      const print=plate(i,false,p)
+      print.classList.toggle('portrait',photo.height>photo.width)
+      chapter.append(print)
+    })
+    book.append(chapter)
+    chapterNodes.set(p.id,chapter)
+  }
+  book.append(button('all-projects link','All projects',returnHome,true))
+  return book
+}
+function watchFlow(){
+  measureFlow()
+  if(!window.ResizeObserver)return
+  let width=stage.clientWidth,height=stage.clientHeight
+  geometry=new ResizeObserver(()=>{
+    if(!inFlow())return
+    const rotated=width!==stage.clientWidth||Math.abs(height-stage.clientHeight)>140
+    width=stage.clientWidth
+    height=stage.clientHeight
+    measureFlow()
+    if(rotated)alignPrint(printNode(position))
+  })
+  geometry.observe(stage)
+  geometry.observe(stage.firstElementChild)
 }
 function rail(items){
   const list=make('div','rail')
@@ -399,7 +575,7 @@ function overviewPage(){
   return list
 }
 function storyPage(){
-  const run=make('section','story')
+  const run=make('section','story active')
   run.setAttribute('aria-label',project.title)
   project.images.forEach((photo,i)=>{
     const print=plate(i)
@@ -426,21 +602,23 @@ function storyPage(){
 }
 function spread(){
   const last=stage.firstElementChild
+  const earlier=chapterNodes.get(project.id)||last
   const origin=last?.matches('.overview')?last.querySelector('.work[data-slug="'+project.id+'"] img'):
-    last?.querySelector('.next-work[data-slug="'+project.id+'"] img')||last?.querySelector('.plate[data-index="'+coverIndex(project)+'"] img')
-  const preview=sheet.open&&sheet.querySelector('.listing .project.active .cover img')
+    last?.querySelector('.next-work[data-slug="'+project.id+'"] img')||earlier?.querySelector('.plate[data-index="'+coverIndex(project)+'"] img')
+  const preview=sheet.open&&sheet.querySelector('.project.active .cover img')
   const source=capture(preview)||capture(origin)
-  if(last?.matches('.overview,.story'))fadeNeighbours(last,origin)
-  const page=overview?overviewPage():storyPage()
+  if(last?.matches('.overview,.story,.chapters'))fadeNeighbours(last,origin)
+  chapterNodes.clear()
+  const page=overview?overviewPage():continuous()?continuousPage():storyPage()
   stage.replaceChildren(page)
   stage.scrollTop=0
-  const selected=overview?page.querySelector('.work[data-slug="'+project.id+'"]'):page.querySelector('.plate[data-index="'+position+'"]')
+  const selected=overview?page.querySelector('.work[data-slug="'+project.id+'"]'):printNode(position)
   if(overview){
     const mark=bookmarks.get(edition.layout)
     if(mark&&mark.width===stage.clientWidth&&mark.height===stage.clientHeight)stage.scrollTop=mark.y
-    else if(last?.matches('.story')||edition.layout==='stream')center(selected)
+    else if(last?.matches('.story,.chapters')||edition.layout==='stream')center(selected)
     if(edition.layout==='stream'&&stage.scrollTop===0)project=projects[0]
-    if(last?.matches('.story'))selected?.focus({preventScroll:true})
+    if(last?.matches('.story,.chapters'))selected?.focus({preventScroll:true})
   }else{
     if(position||edition.layout==='stream')center(selected)
     if(last)stage.focus({preventScroll:true})
@@ -458,17 +636,22 @@ function sequence() {
   stage.scrollTop=0
   const node=run.children[position]
   if(position)center(node)
-  transition(run,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}])
+  enterPage(run)
 }
-const autoHide=()=>edition.layout!=='stream'||innerWidth<=700
+const autoHide=()=>!inFlow()&&(edition.layout!=='stream'||innerWidth<=700)
 // Keep native momentum. Each frame has its intrinsic ratio before the image arrives.
 function readScroll(){
   scrollFrame=0
   if(large.open||sheet.open||picker.open||!scrolling())return
+  site.classList.toggle('scrolled',stage.scrollTop>30)
   const delta=stage.scrollTop-lastScrollTop
   if(Math.abs(delta)>5||stage.scrollTop<24){
     site.classList.toggle('away',stage.scrollTop>70&&delta>0&&autoHide())
     lastScrollTop=stage.scrollTop
+  }
+  if(inFlow()){
+    locatePrint()
+    return
   }
   // A contact sheet has no single current frame until a picture is chosen.
   if(edition.layout==='contact')return
@@ -498,6 +681,13 @@ function render(direction=0,rebuild=false) {
   if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0}
   remember()
   reveal?.disconnect()
+  geometry?.disconnect()
+  cancelDestination()
+  measurements=[]
+  if(!spreads())chapterNodes.clear()
+  site.dataset.flow=String(continuous())
+  site.classList.remove('scrolled')
+  $('#back').textContent=continuous()?'Close':'All projects'
   site.dataset.page=overview?'overview':'project'
   site.classList.remove('away')
   stage.setAttribute('aria-label',overview?'Projects':'Photographs')
@@ -512,13 +702,14 @@ function render(direction=0,rebuild=false) {
     else shown.children[position].scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'})
   }
   else{
-    if(stage.querySelector('.sequence,.salon,.overview,.story'))stage.replaceChildren()
+    if(stage.querySelector('.sequence,.salon,.overview,.story,.chapters'))stage.replaceChildren()
     stage.scrollTop=0
     exchange(stage,frame(),direction)
   }
   announce()
   previous=project
   lastScrollTop=stage.scrollTop
+  site.classList.toggle('scrolled',stage.scrollTop>30)
   if(!spreads()&&!['sequence','salon','reel'].includes(edition.layout)&&!navigator.connection?.saveData) {
     for(const i of [-1,1])picture(adjacent(i))
   }
@@ -531,8 +722,12 @@ function select(p,n,dir=0,push=false) {
   if(large.open){
     exchange(wall,frame(true),dir)
     announce()
+  }else if(inFlow()&&chapterNodes.has(p.id)&&!push){
+    previous=p
+    alignPrint(printNode(position),true)
+    announce()
   }else if(!changed&&scrolling()&&stage.querySelector('.sequence,.story')&&!push){
-    center(stage.querySelector('.plate[data-index="'+position+'"]'),true)
+    center(printNode(position),true)
     announce()
   }else if(changed||old!==position||push)render(dir||Math.sign(position-old),changed)
 }
@@ -548,19 +743,21 @@ function step(direction) {
   if(n<0||n>=project.images.length){
     const order=spreads()?folioOrder():projects
     const next=order[wrap(order.indexOf(project)+direction,order.length)]
-    select(next,n<0?next.images.length-1:0,direction,true)
+    select(next,n<0?next.images.length-1:0,direction,!inFlow())
   }else select(project,n,direction)
 }
-function openLarge(i) {
+function openLarge(i,owner=project) {
   if(overview)return
-  const source=spreads()?capture(stage.querySelector('.plate[data-index="'+i+'"] img')):null
+  cancelDestination()
+  project=owner
+  const source=spreads()?capture(printNode(i)?.querySelector('img')):null
   position=i;setURL();announce()
   openedFrom={project,i}
   wall.replaceChildren(frame(true))
   if(source){
     large.showModal()
     carry(source,wall.querySelector('img'))
-    const original=stage.querySelector('.plate[data-index="'+i+'"] img')
+    const original=printNode(i)?.querySelector('img')
     original.style.visibility='hidden'
     large.addEventListener('close',()=>original.style.visibility='',{once:true})
     transition(large,[{backgroundColor:'transparent'},{backgroundColor:'white'}],420)
@@ -568,27 +765,30 @@ function openLarge(i) {
 }
 function closeLarge(){
   if(!large.open)return
-  const same=scrolling()&&openedFrom?.project===project
+  const same=scrolling()&&(inFlow()||openedFrom?.project===project)
   const source=spreads()?capture(wall.querySelector('.frame:last-child img')):null
   const restore=()=>{
     wall.replaceChildren()
     if(same){
-      const node=stage.querySelector('.plate[data-index="'+position+'"]')
-      if(openedFrom.i!==position)center(node)
+      const node=printNode(position)
+      if(openedFrom.i!==position||openedFrom.project!==project)center(node)
       announce()
       if(source)carry(source,node.querySelector('img'))
     }else render(0,previous!==project)
   }
   if(source&&same){
-    const original=stage.querySelector('.plate[data-index="'+openedFrom.i+'"] img')
+    const original=printNode(openedFrom.i,openedFrom.project)?.querySelector('img')
     if(original)original.style.visibility=''
     large.close()
     restore()
   }
   else closeDialog(large,restore)
 }
+let sheetObserver
 function showSheet(kind){
-  const listing=edition.index==='list'
+  sheetObserver?.disconnect()
+  const listing=edition.index==='list', prints=edition.index==='prints'&&kind==='index'
+  sheet.classList.toggle('prints',prints)
   $('#heading').textContent=kind==='index'?'Index':'George Koutrios'
   panel.replaceChildren()
   if(kind==='index'){
@@ -597,23 +797,25 @@ function showSheet(kind){
       grid.querySelector('.active')?.classList.remove('active')
       el.classList.add('active')
     }
-    const order=spreads()?folioOrder():projects
+    const order=prints?projects:spreads()?folioOrder():projects
     order.forEach((p,i)=>{
       const b=button('project',p.title,()=>{
+        if(prints)highlight(b)
         select(p,Math.max(0,byCover(p)),0,true)
         closeDialog(sheet)
       })
       const cover=make('span','cover')
       const photo=p.images[Math.max(0,byCover(p))]
-      cover.append(picture(photo,'',!listing))
+      cover.style.setProperty('--ratio',photo.width/photo.height)
+      cover.append(picture(photo,'',!listing&&!prints,prints&&i>7))
       const tag=make('span','label',p.title);tag.append(make('small','',p.images.length))
       b.append(cover,tag);grid.append(b)
       if(p===project)b.classList.add('active')
       if(listing){b.onmouseenter=b.onfocus=()=>highlight(b)}
-      if(!reduce.matches&&!listing&&b.animate)b.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:500,delay:i*32,fill:'backwards',easing:'cubic-bezier(.22,.7,.2,1)'})
+      if(!reduce.matches&&!listing&&!prints&&b.animate)b.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:500,delay:i*32,fill:'backwards',easing:'cubic-bezier(.22,.7,.2,1)'})
     })
     panel.append(grid)
-    if(spreads()&&!reduce.matches){
+    if(listing&&spreads()&&!reduce.matches){
       for(const [i,row] of [...grid.querySelectorAll('.label')].entries()){
         row.animate?.([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],
           {duration:510,delay:Math.min(i,9)*32,fill:'backwards',easing:'cubic-bezier(.2,.75,.2,1)'})
@@ -634,7 +836,9 @@ function showSheet(kind){
   panel.append(foot)
   if(!sheet.open)openDialog(sheet)
   sheet.scrollTop=0
+  if(prints)sheetObserver=entrance(sheet,panel.querySelectorAll('.project'))
 }
+sheet.addEventListener('close',()=>sheetObserver?.disconnect())
 function showPicker(){
   if(picker.open){closeDialog(picker);return}
   if(large.open){large.close();wall.replaceChildren();render(0,previous!==project)}
@@ -651,7 +855,7 @@ function showPicker(){
       closeDialog(picker)
     })
     b.setAttribute('aria-current',String(ed===edition))
-    const mini=make('span','mini '+({pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed',folio:'book',contact:'sheets',stream:'river'}[ed.layout]||''))
+    const mini=make('span','mini '+({pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed',folio:'book',contact:'sheets',stream:'river',atlas:'atlas'}[ed.layout]||''))
     const start=position-position%2
     const previews={
       single:[current()],pairs:project.images.slice(start,start+2),
@@ -659,7 +863,7 @@ function showPicker(){
       salon:Array.from({length:4},(_,i)=>project.images[wrap(position+i,project.images.length)]),
       cover:[current()],folio:folioOrder().slice(0,2).map(p=>p.images[coverIndex(p)]),
       contact:projects.slice(0,8).map(p=>p.images[coverIndex(p)]),
-      stream:[current(),adjacent(1)]
+      stream:[current(),adjacent(1)],atlas:[projects[0],projects[4]||projects[0]].map(p=>p.images[coverIndex(p)])
     }
     for(const photo of previews[ed.layout]||previews.single)mini.append(picture(photo,'',true))
     b.append(mini,make('b','',ed.id),document.createTextNode(ed.name))
@@ -668,7 +872,7 @@ function showPicker(){
   $('#share-view').hidden=!/^https?:$/.test(location.protocol)||!!$('.draft-badge')
   $('#share-view').textContent='Copy link'
   openDialog(picker)
-  versions.querySelector('[aria-current=true]').focus()
+  versions.querySelector('[aria-current=true]').focus({preventScroll:true})
 }
 $('#index').onclick=$('#title').onclick=()=>showSheet('index')
 $('#info').onclick=()=>showSheet('info')
@@ -692,9 +896,10 @@ for(const d of [sheet,picker,large])d.oncancel=e=>{e.preventDefault();if(d===lar
 window.addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return
   const key=e.key.toLowerCase()
+  if(['pageup','pagedown','home','end','arrowup','arrowdown',' '].includes(key))cancelDestination()
   if(key==='d'&&!e.repeat){e.preventDefault();showPicker();return}
   if(picker.open){
-    if(/^[1-9]$/.test(key))$('#versions').children[Number(key)-1]?.click()
+    if(/^[0-9]$/.test(key))$('#versions').children[(Number(key)||10)-1]?.click()
     return
   }
   if(sheet.open)return
@@ -747,4 +952,5 @@ window.addEventListener('hashchange',()=>{
 stateFromURL()
 render(0,true)
 setURL()
+site.removeAttribute('data-loading')
 })()

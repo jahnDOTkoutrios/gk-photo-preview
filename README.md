@@ -1,6 +1,6 @@
 # George Koutrios
 
-Photography portfolio preview with 8 projects and 58 photographs.
+Photography portfolio preview with 12 projects and 88 photographs.
 
 Press **D** or open **Index → Designs** to change layouts. Use the arrow keys or swipe to move between photographs. **F** shows the complete picture. **Escape** closes the current view.
 
@@ -13,8 +13,9 @@ Press **D** or open **Index → Designs** to change layouts. Use the arrow keys 
 7. [Folio](https://jahndotkoutrios.github.io/gk-photo-preview/#07)
 8. [Contact](https://jahndotkoutrios.github.io/gk-photo-preview/#08)
 9. [Stream](https://jahndotkoutrios.github.io/gk-photo-preview/#09)
+10. [Atlas](https://jahndotkoutrios.github.io/gk-photo-preview/#10)
 
-The homepage opens in Folio. Select a series to enter it. All projects or Escape returns to the overview. In Stream, click a name to bring its photograph into view.
+The homepage opens in Folio. Select a series and keep scrolling into the next one. Select a thumbnail to jump to a frame. Close or Escape returns to the overview. In Atlas, the project list also follows your scroll. Press D then 0 to switch to Atlas.
 
 Choose **Copy link** in Designs to share a specific layout and photograph.
 

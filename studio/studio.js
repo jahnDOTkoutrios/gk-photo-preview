@@ -17,6 +17,22 @@ function validDraft(base, draft) {
     })
 }
 
+// The previous catalogue must still be an exact prefix, including image order.
+// Added projects begin unedited, even when undoing an older edit.
+function restoreDraft(base, saved) {
+  if (!saved?.base) return null
+  const count = Object.keys(saved.base).length
+  const prefix = Object.fromEntries(Object.entries(base).slice(0, count))
+  if (!count || JSON.stringify(saved.base) !== JSON.stringify(prefix) ||
+      !validDraft(prefix, saved.draft)) return null
+  const draft = { ...base, ...saved.draft }
+  const history = (Array.isArray(saved.history) ? saved.history : [])
+    .filter(item => validDraft(prefix, item?.data))
+    .map(item => ({ ...item, data: { ...base, ...item.data } }))
+  if (!history.length) history.push({ data: base })
+  return { base, draft, history }
+}
+
 function patch(base, draft) {
   const projects = Object.create(null)
   for (const [id, p] of Object.entries(base)) {
@@ -43,7 +59,6 @@ function start(projects) {
   const title = el('title')
   const position = el('position')
   const base = snapshot(projects)
-  const source = JSON.stringify(base)
   const key = 'gk.studio.1:' + location.pathname
   const local = 'Entwurf nur auf diesem Gerät'
   const temporary = 'Entwurf nur bis zum Schliessen dieses Fensters'
@@ -68,10 +83,13 @@ function start(projects) {
   }
   try {
     const saved = JSON.parse(localStorage.getItem(key))
-    if (saved && JSON.stringify(saved.base) === source && validDraft(base, saved.draft)) {
-      draft = saved.draft
-      history = (saved.history || []).filter(item => validDraft(base, item.data))
-      if (!history.length) history.push({ data: base })
+    const restored = restoreDraft(base, saved)
+    if (restored) {
+      draft = restored.draft
+      history = restored.history
+      if (Object.keys(saved.base).length < projects.length) {
+        localStorage.setItem(key, JSON.stringify(restored))
+      }
     } else if (saved) {
       localStorage.setItem(key + '.previous', JSON.stringify(saved))
       localStorage.removeItem(key)

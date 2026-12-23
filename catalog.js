@@ -519,6 +519,274 @@ window.GK = {
           "alt": "A visitor facing mannequins against a vivid blue wall."
         }
       ]
+    },
+    {
+      "id": "engadin",
+      "title": "Engadin",
+      "cover": "wp-604",
+      "images": [
+        {
+          "id": "wp-604",
+          "src": "media/wp-604.webp",
+          "thumb": "media/wp-604-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Golden trees along a rocky riverbank seen from above."
+        },
+        {
+          "id": "wp-572",
+          "src": "media/wp-572.webp",
+          "thumb": "media/wp-572-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "A cobbled street curving between pale houses and a stone wall."
+        },
+        {
+          "id": "wp-1249",
+          "src": "media/wp-1249.jpg",
+          "thumb": "media/wp-1249-small.webp",
+          "width": 1200,
+          "height": 1800,
+          "alt": "Flowers painted on weathered blue shutters."
+        },
+        {
+          "id": "wp-1247",
+          "src": "media/wp-1247.jpg",
+          "thumb": "media/wp-1247-small.webp",
+          "width": 1800,
+          "height": 1200,
+          "alt": "Three horses standing together on a sunlit hillside."
+        },
+        {
+          "id": "wp-1255",
+          "src": "media/wp-1255.jpg",
+          "thumb": "media/wp-1255-small.webp",
+          "width": 1772,
+          "height": 1181,
+          "alt": "Low sunlight casting long shadows through a stand of trees."
+        },
+        {
+          "id": "wp-1231",
+          "src": "media/wp-1231.jpg",
+          "thumb": "media/wp-1231-small.webp",
+          "width": 1267,
+          "height": 1900,
+          "alt": "A bright stream winding down a mountain valley."
+        },
+        {
+          "id": "wp-1264",
+          "src": "media/wp-1264.webp",
+          "thumb": "media/wp-1264-small.webp",
+          "width": 1200,
+          "height": 1800,
+          "alt": "Fading wildflowers against a dark mountain slope."
+        },
+        {
+          "id": "wp-608",
+          "src": "media/wp-608.jpg",
+          "thumb": "media/wp-608-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Golden branches over a clear lake reflecting the mountains."
+        }
+      ]
+    },
+    {
+      "id": "oslo",
+      "title": "Oslo",
+      "cover": "wp-1229",
+      "images": [
+        {
+          "id": "wp-1229",
+          "src": "media/wp-1229.webp",
+          "thumb": "media/wp-1229-small.webp",
+          "width": 1200,
+          "height": 1800,
+          "alt": "Two swimmers watching a diver in midair at dusk."
+        },
+        {
+          "id": "wp-1227",
+          "src": "media/wp-1227.webp",
+          "thumb": "media/wp-1227-small.webp",
+          "width": 1233,
+          "height": 874,
+          "alt": "A person seated on a wooden dock above deep blue water."
+        },
+        {
+          "id": "wp-1218",
+          "src": "media/wp-1218.webp",
+          "thumb": "media/wp-1218-small.webp",
+          "width": 1043,
+          "height": 1661,
+          "alt": "The shadow of a seated figure beside a railing on a stone wall."
+        },
+        {
+          "id": "wp-1220",
+          "src": "media/wp-1220.webp",
+          "thumb": "media/wp-1220-small.webp",
+          "width": 1146,
+          "height": 1719,
+          "alt": "A person with red curls and raised elbows at a street café."
+        },
+        {
+          "id": "wp-1206",
+          "src": "media/wp-1206.webp",
+          "thumb": "media/wp-1206-small.webp",
+          "width": 1079,
+          "height": 1681,
+          "alt": "Three visitors beside a glowing circular opening in a white room."
+        },
+        {
+          "id": "wp-1204",
+          "src": "media/wp-1204.webp",
+          "thumb": "media/wp-1204-small.webp",
+          "width": 1200,
+          "height": 1800,
+          "alt": "Tables and figures reflected in a glass façade, in black and white."
+        },
+        {
+          "id": "wp-1223",
+          "src": "media/wp-1223.webp",
+          "thumb": "media/wp-1223-small.webp",
+          "width": 1200,
+          "height": 1800,
+          "alt": "An orange life ring and a white railing against open water."
+        },
+        {
+          "id": "wp-1224",
+          "src": "media/wp-1224.webp",
+          "thumb": "media/wp-1224-small.webp",
+          "width": 1800,
+          "height": 1200,
+          "alt": "Swimmers and sunbathers along a crowded waterfront."
+        }
+      ]
+    },
+    {
+      "id": "holland",
+      "title": "Holland",
+      "cover": "wp-163",
+      "images": [
+        {
+          "id": "wp-163",
+          "src": "media/wp-163.webp",
+          "thumb": "media/wp-163-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Small figures on a wide sandy beach beneath a grey sky."
+        },
+        {
+          "id": "wp-161",
+          "src": "media/wp-161.webp",
+          "thumb": "media/wp-161-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "People silhouetted between two canal boats facing sunlit houses."
+        },
+        {
+          "id": "wp-159",
+          "src": "media/wp-159.webp",
+          "thumb": "media/wp-159-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Four pedestrians walking through a patch of sunlight."
+        },
+        {
+          "id": "wp-158",
+          "src": "media/wp-158.webp",
+          "thumb": "media/wp-158-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Racks of cream and olive clothing beside a shop mirror."
+        },
+        {
+          "id": "cover-holland",
+          "src": "media/cover-holland.webp",
+          "thumb": "media/cover-holland-small.webp",
+          "width": 3000,
+          "height": 2000,
+          "alt": "A row of narrow houses reflected in a canal under dark clouds."
+        },
+        {
+          "id": "wp-162",
+          "src": "media/wp-162.webp",
+          "thumb": "media/wp-162-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Surfers on the sand and a dog in the shallows."
+        }
+      ]
+    },
+    {
+      "id": "flower",
+      "title": "Flower",
+      "cover": "wp-902",
+      "images": [
+        {
+          "id": "wp-902",
+          "src": "media/wp-902.jpg",
+          "thumb": "media/wp-902-small.webp",
+          "width": 1000,
+          "height": 1500,
+          "alt": "A single blue flower among tall blades of grass."
+        },
+        {
+          "id": "wp-904",
+          "src": "media/wp-904.jpg",
+          "thumb": "media/wp-904-small.webp",
+          "width": 1920,
+          "height": 1280,
+          "alt": "White flowers with yellow centres seen from below."
+        },
+        {
+          "id": "wp-878",
+          "src": "media/wp-878.webp",
+          "thumb": "media/wp-878-small.webp",
+          "width": 1000,
+          "height": 1500,
+          "alt": "Light catching the stamens and edges of pale violet petals."
+        },
+        {
+          "id": "wp-856",
+          "src": "media/wp-856.webp",
+          "thumb": "media/wp-856-small.webp",
+          "width": 1000,
+          "height": 1500,
+          "alt": "Long cream stamens above a pink petal, seen from the side."
+        },
+        {
+          "id": "wp-152",
+          "src": "media/wp-152.webp",
+          "thumb": "media/wp-152-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Spots of light between the veins of a dark green leaf."
+        },
+        {
+          "id": "wp-851",
+          "src": "media/wp-851.webp",
+          "thumb": "media/wp-851-small.webp",
+          "width": 1920,
+          "height": 1280,
+          "alt": "Blue flowers on curling stems covered in fine hairs."
+        },
+        {
+          "id": "wp-149",
+          "src": "media/wp-149.webp",
+          "thumb": "media/wp-149-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "Looking into the pale centre of a deep pink flower."
+        },
+        {
+          "id": "wp-155",
+          "src": "media/wp-155.webp",
+          "thumb": "media/wp-155-small.webp",
+          "width": 1500,
+          "height": 1000,
+          "alt": "A ruffled purple bloom against a black background."
+        }
+      ]
     }
   ]
 };

@@ -6,7 +6,8 @@ window.editions = [
   {id:'04',name:'Reel',layout:'reel',navigation:'ticks',index:'list'},
   {id:'05',name:'Salon',layout:'salon',navigation:'projects',index:'grid'},
   {id:'06',name:'Cover',layout:'cover',navigation:'line',index:'list'},
-  {id:'07',name:'Folio',layout:'folio',navigation:'folio',index:'list'},
-  {id:'08',name:'Contact',layout:'contact',navigation:'folio',index:'list'},
-  {id:'09',name:'Stream',layout:'stream',navigation:'folio',index:'list'}
+  {id:'07',name:'Folio',layout:'folio',navigation:'folio',index:'prints',continuous:true},
+  {id:'08',name:'Contact',layout:'contact',navigation:'folio',index:'prints'},
+  {id:'09',name:'Stream',layout:'stream',navigation:'folio',index:'prints'},
+  {id:'10',name:'Atlas',layout:'atlas',navigation:'folio',index:'prints',continuous:true}
 ];
