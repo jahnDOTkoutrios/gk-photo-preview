@@ -372,6 +372,7 @@ body:has(#large[open]) #back{visibility:hidden}
 :is(.work,.next-work,.story .plate) img{
  display:block;width:100%;height:auto;max-height:none;aspect-ratio:var(--ratio);object-fit:contain
 }
+.cover-motion{display:block;position:relative}
 .work-caption,.continue{font-size:var(--ui-size);line-height:1.2}
 .work-caption{display:flex;align-items:center;margin-top:clamp(8px,.72vw,16px);gap:.66em}
 .story{display:flex;flex-direction:column;align-items:start;gap:18svh;padding:14svh 0 9svh}
@@ -610,15 +611,15 @@ body:has(#large[open]) #back{visibility:hidden}
 #sheet.prints .cover img{width:100%;height:auto;aspect-ratio:var(--ratio);object-fit:contain}
 #sheet.prints .label{
  position:absolute;inset:100% 0 auto 0;opacity:0;margin-top:0;padding-top:9px;
- display:flex;align-items:baseline;justify-content:space-between;translate:0 5px;
- transition:opacity .3s,translate .45s var(--ease);font-size:var(--type)
+ display:flex;align-items:baseline;justify-content:space-between;
+ transition:opacity .3s;font-size:var(--type)
 }
 #sheet.prints .label small{font:inherit;font-variant-numeric:tabular-nums}
-#sheet.prints .project:is(:hover,:focus-visible) .label{opacity:1;translate:0 0}
+#sheet.prints .project:is(:hover,:focus-visible) .label{opacity:1}
 #sheet.prints .panel-foot{margin-top:clamp(90px,14svh,200px)}
 #sheet.prints .panel-foot button{font-size:var(--type)}
 @media(hover:none),(max-width:700px){
- #sheet.prints .label{position:static;translate:0 0;opacity:1}
+ #sheet.prints .label{position:static;opacity:1}
 }
 @media(max-width:900px){
  #site[data-navigation=folio] + #sheet.prints{--sheet-side:20px}

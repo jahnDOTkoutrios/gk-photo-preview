@@ -400,6 +400,13 @@ function returnHome(){
   setURL(true)
   render(0,true)
 }
+// The link owns layout, parallax and intersection tracking. Its inner
+// span carries both the image and the caption through a single entrance.
+function coverGroup(photo,caption){
+  const group=make('span','cover-motion')
+  group.append(photo,caption)
+  return group
+}
 function workLink(p, index){
   const photo=p.images[coverIndex(p)]
   const link=make('a','work')
@@ -421,7 +428,7 @@ function workLink(p, index){
     count.setAttribute('aria-hidden','true')
     caption.append(count)
   }
-  link.append(image,caption)
+  link.append(coverGroup(image,caption))
   link.onclick=e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.button)return
     e.preventDefault()
@@ -435,11 +442,15 @@ function capture(image){
   if(!image?.complete||!image.naturalWidth||image.closest('[data-wait],[data-pending]'))return
   const rect=image.getBoundingClientRect()
   if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=innerHeight)return
-  return {image,rect,opacity:Number(getComputedStyle(image).opacity)}
+  const group=image.closest('.cover-motion')
+  const opacity=Number(getComputedStyle(image).opacity)*(group?Number(getComputedStyle(group).opacity):1)
+  return {image,rect,opacity}
 }
 function carry(source,target){
   if(!source||!target||source.image.src!==target.src)return
-  const {image,rect:a,opacity}=source,holder=target.parentElement
+  const {image,rect:a,opacity}=source
+  const group=target.closest('.cover-motion')
+  const holder=group?.parentElement||target.parentElement
   target.getAnimations?.().forEach(anim=>anim.cancel())
   const slot=holder.getBoundingClientRect()
   if(slot.bottom<=0||slot.top>=innerHeight)return
@@ -457,12 +468,25 @@ function carry(source,target){
   if(reduce.matches||!image.animate)return image
   const b=image.getBoundingClientRect()
   if(!b.width||!b.height)return image
-  const offset='translate3d('+(a.left-b.left)+'px,'+(a.top-b.top)+'px,0) scale('+(a.width/b.width)+')'
+  const timing={duration:710,easing:'cubic-bezier(.58,0,.14,1)'}
+  const scale=a.width/b.width
   holder.style.zIndex='3'
+  // On Close, move the whole cover by its bottom edge. Only the photo
+  // changes size, so the caption keeps its type size and distance to it.
+  if(group){
+    const x=a.left-b.left+(a.width-b.width)/2
+    const y=a.top-b.top+a.height-b.height
+    group.animate([
+      {transform:'translate3d('+x+'px,'+y+'px,0)',opacity},
+      {transform:'none',opacity:1}
+    ],timing)
+  }
+  const origin=group?'50% 100%':'0 0'
+  const move=group?'':'translate3d('+(a.left-b.left)+'px,'+(a.top-b.top)+'px,0) '
   const motion=image.animate([
-    {transformOrigin:'0 0',transform:offset,opacity},
-    {transformOrigin:'0 0',transform:'none',opacity:1}
-  ],{duration:710,easing:'cubic-bezier(.58,0,.14,1)'})
+    {transformOrigin:origin,transform:move+'scale('+scale+')',opacity:group?1:opacity},
+    {transformOrigin:origin,transform:'none',opacity:1}
+  ],timing)
   motion.onfinish=motion.oncancel=()=>holder.style.zIndex=''
   return image
 }
@@ -475,6 +499,15 @@ function fadeNeighbours(last,origin){
   for(const {image,rect:r,opacity} of photos){
     if(!opacity)continue
     image.getAnimations().forEach(anim=>anim.cancel())
+    const link=edition.layout==='atlas'&&image.closest('.work')
+    if(link){
+      link.inert=true
+      link.querySelector('.cover-motion').getAnimations().forEach(anim=>anim.cancel())
+      Object.assign(link.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',margin:'0',translate:'none',pointerEvents:'none'})
+      site.append(link)
+      afterFade(transition(link,[{opacity},{opacity:0}],360),()=>link.remove())
+      continue
+    }
     image.alt=''
     image.setAttribute('aria-hidden','true')
     Object.assign(image.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',pointerEvents:'none'})
@@ -482,8 +515,7 @@ function fadeNeighbours(last,origin){
     afterFade(transition(image,[{opacity},{opacity:0}],360),()=>image.remove())
   }
 }
-// Set the initial state before paint. Only the picture moves, keeping its
-// measured frame steady for deep links, keyboard navigation and scroll tracking.
+// Keep measured frames steady for deep links, keyboard navigation and scroll tracking.
 function entrance(root,nodes,hero=null){
   if(reduce.matches)return
   const visibleHeight=(root===stage?viewHeight():root.clientHeight)||innerHeight
@@ -499,14 +531,11 @@ function entrance(root,nodes,hero=null){
       const distance=entering?direction*Math.min(110,Math.max(48,viewHeight()*.105)):(direction||1)*42
       const eased={duration:replay?850:entering?1050:950,delay,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'}
       // Animate children so their own motion cannot retrigger the observer.
-      const subjects=image?[image]:atlas&&el.children.length?el.children:[el]
+      const subjects=image?[image.closest('.cover-motion')||image]:atlas&&el.children.length?el.children:[el]
       for(const subject of subjects)subject.animate?.([
         {opacity:replay ? .48 : entering ? .18 : 0,transform:'translate3d(0,'+distance+'px,0)'},
         {opacity:1,transform:'translate3d(0,0,0)'}
       ],eased)
-      const caption=el.querySelector('.work-caption,.label')
-      if(caption&&getComputedStyle(caption).opacity==='0')return
-      caption?.animate?.([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{...eased,duration:670,delay:delay+125})
     }
     if(!image||replay)return show()
     if(image.decode)return decode(image).then(show)
@@ -534,11 +563,7 @@ function entrance(root,nodes,hero=null){
   let rank=0
   for(const el of nodes){
     if(atlas)observer?.observe(el)
-    if(hero&&el===hero.parentElement){
-      const caption=el.querySelector('.work-caption')
-      if(caption)caption.animate?.([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:550,delay:395,fill:'backwards'})
-      continue
-    }
+    if(hero&&el.contains(hero))continue
     const r=el.getBoundingClientRect()
     const onScreen=r.top<visibleHeight&&r.bottom>0
     if(!onScreen&&!observer)continue
@@ -1111,7 +1136,9 @@ function showSheet(kind){
       cover.style.setProperty('--ratio',photo.width/photo.height)
       cover.append(picture(photo,'',!listing&&!prints,prints&&i>7))
       const tag=make('span','label',p.title);tag.append(make('small','',p.images.length))
-      b.append(cover,tag);grid.append(b)
+      if(prints)b.append(coverGroup(cover,tag))
+      else b.append(cover,tag)
+      grid.append(b)
       if(p===project)b.classList.add('active')
       if(listing){b.onmouseenter=b.onfocus=()=>highlight(b)}
       if(!reduce.matches&&!listing&&!prints&&b.animate)b.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:500,delay:i*32,fill:'backwards',easing:'cubic-bezier(.22,.7,.2,1)'})
