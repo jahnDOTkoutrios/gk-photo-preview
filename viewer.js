@@ -673,7 +673,11 @@ function syncChapter(){
   if(!active.classList.contains('active')){
     book.querySelector('.story.active')?.classList.remove('active')
     active.classList.add('active')
-    book.querySelectorAll('.directory button').forEach(item=>item.setAttribute('aria-current',String(item.dataset.slug===project.id)))
+    const directory=book.querySelector('.directory')
+    if(directory){
+      for(const item of directory.children)item.setAttribute('aria-current',String(item.dataset.slug===project.id))
+      showDirectory(directory)
+    }
   }
   if(edition.layout==='atlas')return
   const old=book.querySelector('.rail')
@@ -708,6 +712,25 @@ async function visitAtlas(item){
   alignPrint(node,!far)
   if(far)transition(image,[{transform:'translateY(20px)',opacity:.74},{transform:'none',opacity:1}],520)
 }
+// Keep the marker in its row. Only chapter changes restart the reading time.
+let directoryTimer
+function keepMarkerVisible(list){
+  const row=list.querySelector('[aria-current=true]')
+  if(!row||!list.clientHeight)return
+  const top=row.offsetTop, bottom=top+row.offsetHeight
+  if(top<list.scrollTop)list.scrollTop=top
+  else if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight
+}
+function showDirectory(list){
+  clearTimeout(directoryTimer)
+  list.classList.remove('quiet')
+  keepMarkerVisible(list)
+  directoryTimer=setTimeout(()=>{
+    if(!list.isConnected||list.inert)return
+    if(!list.matches(':hover,:focus-within'))keepMarkerVisible(list)
+    list.classList.add('quiet')
+  },2600)
+}
 // The menu has its own short exit so the cover can return immediately.
 function staggerDirectory(list,leaving=false){
   if(!list||reduce.matches||!list.animate||phone.matches)return
@@ -734,10 +757,17 @@ function continuousPage(){
     const directory=make('div','directory')
     directory.setAttribute('role','group')
     directory.setAttribute('aria-label','Projects')
-    for(const item of order){
-      const b=button('',item.title,()=>visitAtlas(item),true)
+    order.forEach((item,i)=>{
+      const b=button('',item.title,()=>visitAtlas(item))
       b.dataset.slug=item.id
+      b.append(make('span','',item.title))
+      b.style.setProperty('--enter',Math.min(i*18,240)+'ms')
+      b.style.setProperty('--exit',Math.min((order.length-1-i)*12,180)+'ms')
       directory.append(b)
+    })
+    directory.onpointerleave=()=>keepMarkerVisible(directory)
+    directory.onfocusout=e=>{
+      if(!directory.contains(e.relatedTarget))keepMarkerVisible(directory)
     }
     book.append(directory)
   }
@@ -775,6 +805,8 @@ function watchFlow(){
     height=viewHeight()
     measureFlow()
     if(rotated&&!large.open)alignPrint(printNode(position))
+    const directory=stage.querySelector('.directory')
+    if(directory)keepMarkerVisible(directory)
   })
   geometry.observe(stage)
   geometry.observe(stage.firstElementChild)
@@ -966,6 +998,7 @@ stage.addEventListener('pointermove',e=>{
   if(scrolling()&&e.pointerType==='mouse'&&e.clientY<45)site.classList.remove('away')
 },{passive:true})
 function render(direction=0,rebuild=false) {
+  clearTimeout(directoryTimer)
   if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0}
   remember()
   reveal?.disconnect()

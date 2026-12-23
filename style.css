@@ -738,6 +738,19 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
  }
 }
 .directory button:focus-visible{color:#101010}
+/* The labels move independently of the dot. Hidden rows let pointer events
+   pass through, except for a forgiving target centred on the current dot. */
+.directory button span{
+ display:block;transition:opacity .3s ease-out var(--enter),translate .42s var(--ease) var(--enter)
+}
+.directory.quiet:not(:hover,:has(button:focus-visible)){pointer-events:none}
+.directory.quiet:not(:hover,:has(button:focus-visible)) button span{
+ opacity:0;translate:0 -7px;transition:opacity .22s ease-in var(--exit),translate .32s var(--ease) var(--exit)
+}
+.directory button[aria-current=true]:after{
+ content:"";position:absolute;left:calc(-.84em + 2px - 14px);top:50%;
+ width:28px;height:28px;translate:0 -50%;pointer-events:auto
+}
 .directory button:before{
  content:"";height:4px;width:4px;background:currentColor;border-radius:50%;
  position:absolute;left:-.84em;top:calc(50% - 2px);opacity:0;pointer-events:none;transition:opacity .2s ease-out
