@@ -31,6 +31,13 @@ let ignoreClick = 0
 const current = () => project.images[position]
 const label = (photo,n) => photo.alt || project.title + ', ' + (n+1) + ' / ' + project.images.length
 const wrap = (i,size) => (i % size + size) % size
+const sibling = direction => projects[wrap(projects.indexOf(project)+direction,projects.length)]
+function adjacent(direction) {
+  const n=position+direction
+  if(n<0)return sibling(-1).images.at(-1)
+  if(n>=project.images.length)return sibling(1).images[0]
+  return project.images[n]
+}
 function make(tag,cls,text) {
   const element = document.createElement(tag)
   if(cls) element.className = cls
@@ -77,7 +84,7 @@ function stateFromURL() {
 }
 function setURL(push=false) {
   const path='#'+[edition.id,project.id,current().id].join('/')
-  if(location.search.includes('draft'))$('.draft-badge').hash=project.id
+  if($('.draft-badge'))$('.draft-badge').hash=project.id
   if(location.hash!==path){
     try{history[push?'pushState':'replaceState'](null,'',path)}
     catch{location.hash=path}
@@ -90,7 +97,10 @@ function announce() {
   $('#title').textContent=project.title
   $('#count').textContent=(pair ? (start+1)+'–'+Math.min(start+2,project.images.length):String(position+1))+' / '+project.images.length
   $('#announce').textContent=project.title+' · '+$('#count').textContent
-  strip.querySelectorAll('.thumb').forEach((thumb,i)=>{
+  strip.style.setProperty('--active',position)
+  strip.style.setProperty('--total',project.images.length)
+  stage.querySelectorAll('.salon .plate').forEach(el=>el.setAttribute('aria-current',String(Number(el.dataset.index)===position)))
+  strip.querySelectorAll('.thumb,.tick').forEach((thumb,i)=>{
     thumb.setAttribute('aria-current',String(i===position))
     if(i===position && strip.scrollWidth>strip.clientWidth){
       strip.scrollTo({left:thumb.offsetLeft-(strip.clientWidth-thumb.clientWidth)/2,behavior:reduce.matches?'instant':'smooth'})
@@ -107,6 +117,17 @@ function navigation() {
     })
   }else if(edition.navigation==='text'){
     strip.append(button('link','Previous',()=>step(-1),true),button('link','Next',()=>step(1),true))
+  }else if(edition.navigation==='projects'){
+    for(const direction of [-1,1]){
+      const p=sibling(direction)
+      strip.append(button('link',direction<0?'Previous project':'Next project',()=>select(p,Math.max(0,byCover(p)),direction,true),true))
+    }
+  }else if(['ticks','line'].includes(edition.navigation)){
+    project.images.forEach((photo,i)=>{
+      const b=button('tick',label(photo,i),()=>select(project,i))
+      b.title=(i+1)+' / '+project.images.length
+      strip.append(b)
+    })
   }
 }
 function plate(i,expanded=false) {
@@ -126,9 +147,65 @@ function plate(i,expanded=false) {
   }
   return el
 }
+function reel() {
+  const el=make('div','frame reel')
+  const lead=make('div','reel-lead')
+  lead.style.setProperty('--ratio',current().width/current().height)
+  lead.append(plate(position))
+  for(const dir of [-1,1]){
+    const photo=adjacent(dir)
+    const b=button('reel-side '+(dir===-1?'before':'after'),dir<0?'Previous photograph':'Next photograph',()=>step(dir))
+    b.style.setProperty('--side',photo.width/photo.height)
+    b.append(picture(photo))
+    lead.append(b)
+  }
+  el.append(lead)
+  return el
+}
+function changeReel(old,fresh,direction){
+  const rects=new Map([...old.querySelectorAll('img')].map(img=>[img.src,img.getBoundingClientRect()]))
+  old.remove()
+  for(const img of fresh.querySelectorAll('img')){
+    const from=rects.get(img.src),to=img.getBoundingClientRect()
+    if(!from||!to.width||!to.height){
+      transition(img,[{opacity:0,transform:'translateX('+(direction*20)+'vw)'},{opacity:1,transform:'none'}],620)
+      continue
+    }
+    const dx=from.left+from.width/2-to.left-to.width/2
+    const dy=from.top+from.height/2-to.top-to.height/2
+    const transform='translate('+dx+'px,'+dy+'px) scale('+from.width/to.width+')'
+    transition(img,[{transform},{transform:'none'}],660)
+  }
+}
+function salon() {
+  const el=make('section','salon')
+  el.dataset.size=project.images.length
+  project.images.forEach((photo,i)=>{
+    const print=plate(i)
+    print.style.setProperty('--aspect',photo.width/photo.height)
+    print.onmouseenter=print.onfocus=()=>{
+      if(!large.open&&!sheet.open&&!picker.open)
+        $('#count').textContent=(i+1)+' / '+project.images.length
+    }
+    print.onmouseleave=print.onblur=()=>announce()
+    el.append(print)
+  })
+  stage.replaceChildren(el)
+  stage.scrollTop=0
+  if(position)el.children[position].scrollIntoView({block:'nearest',behavior:'instant'})
+  if(!reduce.matches) [...el.children].forEach((item,i)=>item.animate?.(
+    [{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'translateY(0)'}],
+    {duration:560,delay:Math.min(240,35*i),fill:'backwards',easing:'cubic-bezier(.22,.7,.2,1)'}))
+}
 function frame(expanded=false) {
+  if(!expanded&&edition.layout==='reel')return reel()
   const pair=edition.layout==='pairs'&&!expanded
-  const el=make('div','frame '+(expanded?'wall-frame':pair?'pairs':'single'))
+  const cover=edition.layout==='cover'&&!expanded
+  const el=make('div','frame '+(expanded?'wall-frame':pair?'pairs':cover?'full-cover':'single'))
+  if(cover){
+    el.classList.toggle('upright',current().height>current().width)
+    el.dataset.photo=current().id
+  }
   const start=pair?position-position%2:position
   if(pair&&start%4===2) el.classList.add('reverse')
   el.append(plate(start,expanded))
@@ -143,6 +220,16 @@ function exchange(container,fresh,direction) {
   const enter=()=>{
     if(ticket!==navigating||!fresh.isConnected)return
     fresh.style.visibility=''
+    if(old?.classList.contains('reel')&&fresh.classList.contains('reel')&&direction){
+      changeReel(old,fresh,direction)
+      return
+    }
+    if(fresh.classList.contains('full-cover')&&old?.classList.contains('full-cover')){
+      const wipe=transition(fresh,[{clipPath:direction<0?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],670)
+      if(wipe)wipe.onfinish=()=>old.remove()
+      else old.remove()
+      return
+    }
     const motion=direction*16
     if(old){
       old.inert=true
@@ -196,14 +283,20 @@ function render(direction=0,rebuild=false) {
   site.dataset.layout=edition.layout
   if(rebuild||previous!==project)navigation()
   if(edition.layout==='sequence')sequence()
+  else if(edition.layout==='salon'){
+    const shown=stage.querySelector('.salon')
+    if(!shown||previous!==project||rebuild)salon()
+    else shown.children[position].scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'})
+  }
   else{
-    if(stage.querySelector('.sequence'))stage.replaceChildren()
+    if(stage.querySelector('.sequence,.salon'))stage.replaceChildren()
+    stage.scrollTop=0
     exchange(stage,frame(),direction)
   }
   announce()
   previous=project
-  if(edition.layout!=='sequence'&&!navigator.connection?.saveData) {
-    for(const i of [-1,1])picture(project.images[wrap(position+i,project.images.length)])
+  if(!['sequence','salon','reel'].includes(edition.layout)&&!navigator.connection?.saveData) {
+    for(const i of [-1,1])picture(adjacent(i))
   }
 }
 function select(p,n,dir=0,push=false) {
@@ -232,8 +325,10 @@ function openLarge(i) {
 }
 function closeLarge(){
   if(!large.open)return
-  render(0,previous!==project)
-  closeDialog(large,()=>wall.replaceChildren())
+  closeDialog(large,()=>{
+    wall.replaceChildren()
+    render(0,previous!==project)
+  })
 }
 function showSheet(kind){
   const listing=edition.index==='list'
@@ -291,12 +386,14 @@ function showPicker(){
       closeDialog(picker)
     })
     b.setAttribute('aria-current',String(ed===edition))
-    const mini=make('span','mini '+({pairs:'pair',sequence:'flow'}[ed.layout]||''))
-    mini.append(picture(current(),'',true))
-    if(ed.layout!=='single')mini.append(picture(project.images[(position+1)%project.images.length],'',true))
+    const mini=make('span','mini '+({pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed'}[ed.layout]||''))
+    const offsets={single:[0],pairs:[0,1],sequence:[0,1],reel:[-1,0,1],salon:[0,1,2,3],cover:[0]}
+    for(const offset of offsets[ed.layout])mini.append(picture(project.images[wrap(position+offset,project.images.length)],'',true))
     b.append(mini,make('b','',ed.id),document.createTextNode(ed.name))
     versions.append(b)
   })
+  $('#share-view').hidden=!/^https?:$/.test(location.protocol)||!!$('.draft-badge')
+  $('#share-view').textContent='Copy link'
   openDialog(picker)
   versions.querySelector('[aria-current=true]').focus()
 }
@@ -307,6 +404,15 @@ $('#expand').onclick=()=>openLarge(position)
 $('.dismiss').onclick=closeLarge
 $('#close-sheet').onclick=()=>closeDialog(sheet)
 $('#close-designs').onclick=()=>closeDialog(picker)
+$('#share-view').onclick=async e=>{
+  const control=e.currentTarget
+  try{
+    await navigator.clipboard.writeText(location.href)
+    control.textContent='Link copied'
+  }catch{
+    window.prompt('Link to this design and photograph',location.href)
+  }
+}
 picker.onclick=e=>{if(e.target===picker){const r=picker.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog(picker)}}
 for(const d of [sheet,picker,large])d.oncancel=e=>{e.preventDefault();if(d===large)closeLarge();else closeDialog(d)}
 window.addEventListener('keydown',e=>{
@@ -327,6 +433,25 @@ window.addEventListener('keydown',e=>{
     else step(direction)
   }
 })
+let lastScroll=0, accumulation=0, lastStep=0
+stage.addEventListener('wheel',e=>{
+  if(!['reel','cover'].includes(edition.layout)||large.open||sheet.open||picker.open||e.ctrlKey||e.metaKey)return
+  const now=performance.now()
+  let dist=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
+  if(!dist)return
+  e.preventDefault()
+  if(e.deltaMode)dist*=e.deltaMode===1?16:window.innerHeight
+  const idle=now-lastScroll>160
+  if(idle||Math.sign(dist)!==Math.sign(accumulation))accumulation=0
+  lastScroll=now
+  if(!idle&&lastStep&&now-lastStep<600)return
+  accumulation+=dist
+  if(Math.abs(accumulation)>44){
+    lastStep=now
+    step(Math.sign(accumulation))
+    accumulation=0
+  }
+},{passive:false})
 for(const surface of [stage,wall]){
   surface.addEventListener('pointerdown',e=>{
     if(e.isPrimary&&e.button===0)gesture={x:e.clientX,y:e.clientY,id:e.pointerId}

@@ -2,5 +2,8 @@
 window.editions = [
   {id:'01',name:'Single',layout:'single',navigation:'strip',index:'grid'},
   {id:'02',name:'Pairs',layout:'pairs',navigation:'text',index:'list'},
-  {id:'03',name:'Sequence',layout:'sequence',navigation:'scroll',index:'grid'}
+  {id:'03',name:'Sequence',layout:'sequence',navigation:'scroll',index:'grid'},
+  {id:'04',name:'Reel',layout:'reel',navigation:'ticks',index:'list'},
+  {id:'05',name:'Salon',layout:'salon',navigation:'projects',index:'grid'},
+  {id:'06',name:'Cover',layout:'cover',navigation:'line',index:'list'}
 ];
