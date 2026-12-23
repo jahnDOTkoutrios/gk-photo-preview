@@ -782,7 +782,7 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
  #site[data-layout=atlas] .story .plate.portrait:nth-child(n){--width:84vw;margin:0 auto}
 }
 @media(max-width:480px){
- .introduction{max-width:min(68vw,15em)}
+ .introduction{max-width:min(88vw,18em)}
 }
 /* Keep the page in Safari's document scroll area right to the screen edges. */
 html.atlas-scroll,html.atlas-scroll body{height:auto;overflow:visible;overflow-anchor:none}
