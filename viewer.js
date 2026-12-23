@@ -795,13 +795,23 @@ function keepMarkerVisible(list){
 }
 function showDirectory(list){
   clearTimeout(directoryTimer)
-  list.classList.remove('quiet')
   keepMarkerVisible(list)
-  directoryTimer=setTimeout(()=>{
+  const revealNames=()=>{
     if(!list.isConnected||list.inert)return
-    if(!list.matches(':hover,:focus-within'))keepMarkerVisible(list)
-    list.classList.add('quiet')
-  },2600)
+    list.classList.remove('quiet')
+    directoryTimer=setTimeout(()=>{
+      if(!list.isConnected||list.inert)return
+      if(!list.matches(':hover,:focus-within'))keepMarkerVisible(list)
+      list.classList.add('quiet')
+    },2600)
+  }
+  // aria-current has already changed. Let the new row's 360ms dot
+  // transition finish before starting the label stagger. A further
+  // chapter change cancels this wait using the same timer as auto-hide.
+  if(list.classList.contains('quiet')&&!reduce.matches&&!phone.matches&&
+     !list.matches(':hover,:has(button:focus-visible)')){
+    directoryTimer=setTimeout(revealNames,380)
+  }else revealNames()
 }
 // The menu has its own short exit so the cover can return immediately.
 function staggerDirectory(list,leaving=false){
