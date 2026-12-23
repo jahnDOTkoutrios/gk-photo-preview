@@ -16,8 +16,9 @@ Press **D** or open **Index → Designs** to change layouts. Use the arrow keys 
 10. [Atlas](https://jahndotkoutrios.github.io/gk-photo-preview/#10)
 11. [Balance](https://jahndotkoutrios.github.io/gk-photo-preview/#11) with more evenly sized covers
 12. [Compact](https://jahndotkoutrios.github.io/gk-photo-preview/#12/index) with a denser index
+13. [Atlas II](https://jahndotkoutrios.github.io/gk-photo-preview/#13) combines Balance with the [Compact index](https://jahndotkoutrios.github.io/gk-photo-preview/#13/index).
 
-The homepage opens in Atlas. The introduction opens the page. Email and Instagram follow the last project. Select a series and keep scrolling into the next one. On desktop the project list stays on the left and the lower corner shows your position. Close or Escape returns to the overview. Press D then 7 for Folio with thumbnail navigation.
+Atlas II opens by default. Press D then 0 for the original Atlas. Email and Instagram follow the last project. Select a series and keep scrolling into the next one. On desktop the project list stays on the left and the lower corner shows your position. Close or Escape returns to the overview. Press D then 7 for Folio with thumbnail navigation.
 
 Choose **Copy link** in Designs to share a specific layout and photograph.
 

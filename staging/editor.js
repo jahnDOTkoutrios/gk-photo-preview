@@ -281,7 +281,7 @@ for(const button of document.querySelectorAll('[data-dismiss]'))button.onclick=(
 const proof=$('#proof'),frame=$('#proof iframe')
 $('#preview').onclick=()=>{
   const p=project()
-  frame.src='../index.html?studio-preview#10'+(p?'/'+p.id+'/'+p.cover:'')
+  frame.src='../index.html?studio-preview#13'+(p?'/'+p.id+'/'+p.cover:'')
   proof.showModal()
 }
 window.addEventListener('message',event=>{

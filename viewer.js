@@ -165,7 +165,7 @@ const homePath='./'+(homeQuery.size?'?'+homeQuery:'')
 function stateFromURL() {
   let [design,slug,key] = location.hash.slice(1).split('/')
   if(hosted&&!design)slug=new URLSearchParams(location.search).get('id')
-  edition=editions.find(e=>e.id===design) || editions.find(e=>e.id==='10')
+  edition=editions.find(e=>e.id===design) || editions.find(e=>e.primary)
   overview=spreads()&&!projects.some(p=>p.id===slug)
   project=projects.find(p=>p.id===slug)||(overview&&stage.querySelector('.story')&&project)||projects[0]
   const n=project.images.findIndex(img=>img.id===key)
@@ -1025,6 +1025,7 @@ function render(direction=0,rebuild=false) {
   site.dataset.navigation=edition.navigation
   site.dataset.layout=edition.layout
   site.dataset.edition=edition.id
+  site.toggleAttribute('data-balanced',!!edition.balanced)
   chooseScrollRoot()
   if(rebuild||previous!==project)navigation()
   if(!spreads()&&!sheet.open&&stage.firstElementChild?.matches('.sequence,.salon')&&
@@ -1268,7 +1269,7 @@ function showPicker(){
       if(!spreads())overview=false
       try{localStorage.setItem('gk-edition',ed.id)}catch{}
       if(!same){setURL(true);render(0,true)}
-      const compareIndex=overview&&(ed.compact||(fromIndex&&ed.id==='10'))
+      const compareIndex=overview&&(ed.openIndex||(fromIndex&&ed.layout==='atlas'))
       if(compareIndex&&!sheet.open)showSheet('index')
       closeDialog(picker)
     })

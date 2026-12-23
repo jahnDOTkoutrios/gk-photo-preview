@@ -830,21 +830,21 @@ html.atlas-scroll:has(dialog[open]){overflow:hidden}
 .atlas-scroll #site[data-layout=atlas][data-page=project] footer{display:none}
 .atlas-scroll #site[data-layout=atlas] .directory{display:none}
 .atlas-scroll #site[data-layout=atlas] .all-projects{padding-bottom:calc(14svh + env(safe-area-inset-bottom))}
-/* 11. Balance keeps Atlas's stagger and brings the print areas closer. */
-#site[data-edition="11"] .work:nth-of-type(n){--width:var(--print-width);--limit:54svh}
+/* Balance and Atlas II keep Atlas's stagger and brings the print areas closer. */
+#site[data-balanced] .work:nth-of-type(n){--width:var(--print-width);--limit:54svh}
 @media(min-width:701px){
- #site[data-edition="11"] .work:nth-of-type(6n+1){grid-column:5/34}
- #site[data-edition="11"] .work:nth-of-type(6n+2){grid-column:38/65}
- #site[data-edition="11"] .work:nth-of-type(6n+3){grid-column:70/96}
- #site[data-edition="11"] .work:nth-of-type(6n+4){grid-column:6/32}
- #site[data-edition="11"] .work:nth-of-type(6n+5){grid-column:37/64}
- #site[data-edition="11"] .work:nth-of-type(6n){grid-column:68/97}
+ #site[data-balanced] .work:nth-of-type(6n+1){grid-column:5/34}
+ #site[data-balanced] .work:nth-of-type(6n+2){grid-column:38/65}
+ #site[data-balanced] .work:nth-of-type(6n+3){grid-column:70/96}
+ #site[data-balanced] .work:nth-of-type(6n+4){grid-column:6/32}
+ #site[data-balanced] .work:nth-of-type(6n+5){grid-column:37/64}
+ #site[data-balanced] .work:nth-of-type(6n){grid-column:68/97}
 }
 @media(max-width:700px){
- #site[data-edition="11"] .work:nth-of-type(4n+1){grid-column:5/50}
- #site[data-edition="11"] .work:nth-of-type(4n+2){grid-column:55/97}
- #site[data-edition="11"] .work:nth-of-type(4n+3){grid-column:5/47}
- #site[data-edition="11"] .work:nth-of-type(4n){grid-column:52/97}
+ #site[data-balanced] .work:nth-of-type(4n+1){grid-column:5/50}
+ #site[data-balanced] .work:nth-of-type(4n+2){grid-column:55/97}
+ #site[data-balanced] .work:nth-of-type(4n+3){grid-column:5/47}
+ #site[data-balanced] .work:nth-of-type(4n){grid-column:52/97}
 }
 
 /* 12. Compact keeps the whole frame and limits portrait row heights. */
