@@ -389,6 +389,7 @@ function entrance(root,nodes,hero=null){
         {opacity:1,transform:'translate3d(0,0,0)'}
       ],eased)
       const caption=el.querySelector('.work-caption,.label')
+      if(caption&&getComputedStyle(caption).opacity==='0')return
       caption?.animate?.([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{...eased,duration:670,delay:delay+125})
     }
     if(!image||image.complete)return show()
@@ -444,7 +445,8 @@ function alignPrint(node,smooth=false){
   cancelDestination()
   const rect=node.getBoundingClientRect()
   const first=node.dataset.index==='0'
-  const offset=first?parseFloat(getComputedStyle(node.parentElement).paddingTop)||0:(stage.clientHeight-rect.height)/2
+  const padding=first?parseFloat(getComputedStyle(node.parentElement).paddingTop)||0:0
+  const offset=Math.max(padding,(stage.clientHeight-rect.height)/2)
   const top=Math.max(0,stage.scrollTop+rect.top-stage.getBoundingClientRect().top-offset)
   if(smooth&&!reduce.matches&&Math.abs(stage.scrollTop-top)>1){
     destination=node
@@ -620,7 +622,12 @@ function spread(){
     if(edition.layout==='stream'&&stage.scrollTop===0)project=projects[0]
     if(last?.matches('.story,.chapters'))selected?.focus({preventScroll:true})
   }else{
-    if(position||edition.layout==='stream')center(selected)
+    if(inFlow()){
+      // Even frame zero can be thousands of pixels down the shared scroll.
+      // Measure once the chapters are mounted, before starting any animation.
+      watchFlow()
+      alignPrint(selected)
+    }else if(position||edition.layout==='stream')center(selected)
     if(last)stage.focus({preventScroll:true})
   }
   enterPage(page,source,selected?.querySelector('img'))

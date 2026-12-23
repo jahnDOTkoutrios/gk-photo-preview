@@ -569,8 +569,9 @@ dialog::backdrop{background:transparent}
 .chapters .story .plate{flex:none}
 .chapters .seam{
  text-align:center;line-height:1.2;font-size:var(--ui-size);
- margin-top:clamp(98px,18svh,250px);color:var(--ink)
+ margin-top:clamp(98px,18svh,250px);color:var(--ink);transition:color .4s var(--ease)
 }
+.chapters .seam:has(+ .story.active){color:transparent}
 .chapters .all-projects{margin:13svh auto 0;padding-bottom:15svh;font-size:var(--ui-size)}
 .chapters .rail{
  right:var(--edge);gap:clamp(3px,.5vh,9px);z-index:3;
@@ -677,7 +678,7 @@ dialog::backdrop{background:transparent}
  width:17vw;font-size:var(--ui-size);max-height:65svh;overflow:auto;scrollbar-width:none;
 }
 .directory button{
- display:block;text-align:left;line-height:1.15;padding:.24em 0;
+ position:relative;display:block;text-align:left;line-height:1.15;padding:.24em 0;
  color:#888;transition:color .32s,translate .46s var(--ease)
 }
 .directory button[aria-current=true]{color:#101010;translate:.86em 0}
