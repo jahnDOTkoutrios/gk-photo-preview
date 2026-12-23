@@ -357,7 +357,8 @@ function workLink(p, index){
   if(photo.height>photo.width)link.classList.add('portrait')
   const image=picture(photo,photo.alt||p.title,false,index>=4)
   if(index===0)image.fetchPriority='high'
-  const caption=make('span','work-caption',p.title)
+  const caption=make('span','work-caption')
+  caption.append(make('span','work-name',p.title))
   if(continuous()){
     const count=make('small','work-total',String(p.images.length).padStart(2,'0'))
     count.setAttribute('aria-hidden','true')
@@ -428,15 +429,18 @@ function fadeNeighbours(last,origin){
 function entrance(root,nodes,hero=null){
   if(reduce.matches)return
   const visibleHeight=root.clientHeight||innerHeight
-  const appear=(el,delay)=>{
+  const atlas=root===stage&&edition.layout==='atlas'
+  const appear=(el,delay,direction=0)=>{
     const image=el.querySelector('img')
     const show=()=>{
       if(!el.isConnected||!el.hasAttribute('data-wait'))return
       el.removeAttribute('data-wait')
       if(reduce.matches)return
-      const eased={duration:950,delay,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'}
+      const entering=atlas&&direction&&image
+      const distance=entering?direction*Math.min(110,Math.max(48,root.clientHeight*.105)):42
+      const eased={duration:entering?1050:950,delay,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'}
       ;(image||el).animate?.([
-        {opacity:0,transform:'translate3d(0,42px,0)'},
+        {opacity:entering ? .18 : 0,transform:'translate3d(0,'+distance+'px,0)'},
         {opacity:1,transform:'translate3d(0,0,0)'}
       ],eased)
       const caption=el.querySelector('.work-caption,.label')
@@ -454,9 +458,10 @@ function entrance(root,nodes,hero=null){
     for(const e of entries){
       if(!e.isIntersecting)continue
       observer.unobserve(e.target)
-      appear(e.target,Math.min(rank++,3)*68)
+      const direction=e.boundingClientRect?.top<0?-1:1
+      appear(e.target,Math.min(rank++,3)*68,direction)
     }
-  },{root,rootMargin:'72px 0px',threshold:0}):null
+  },{root,rootMargin:atlas?'0px':'72px 0px',threshold:0}):null
   let rank=0
   for(const el of nodes){
     if(hero&&el===hero.parentElement){
@@ -731,7 +736,7 @@ function sequence() {
   if(position)center(node)
   enterPage(run)
 }
-const autoHide=()=>!inFlow()&&(edition.layout!=='stream'||innerWidth<=700)
+const autoHide=()=>edition.layout==='atlas'||(!inFlow()&&(edition.layout!=='stream'||innerWidth<=700))
 // Keep native momentum. Each frame has its intrinsic ratio before the image arrives.
 function readScroll(){
   scrollFrame=0
