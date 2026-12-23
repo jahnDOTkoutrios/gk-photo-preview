@@ -39,7 +39,7 @@ async function local(value){
 }
 function controls(){
   $('#undo').disabled=working||!undo.length
-  $('#publish').disabled=working||failed||(server?!dirty:!undo.length)
+  $('#publish').disabled=working||failed||!dirty
   $('#add').disabled=working
   $('#preview').disabled=working
   $('#grid').inert=working
@@ -56,7 +56,7 @@ function save(){
       const reply=await api('save',{catalog:snapshot,revision})
       revision=reply.revision
       dirty=reply.dirty
-    }else await local(snapshot)
+    }else {await local(snapshot);dirty=JSON.stringify(snapshot)!==JSON.stringify(original())}
     failed=false
     if(round===version)notice(server?(dirty?'Entwurf gespeichert':'Veröffentlicht'):'Nur auf diesem Gerät gespeichert')
   }).catch(e=>{failed=true;notice(e.message,true)}).finally(controls)
@@ -273,7 +273,7 @@ function original(){
 function load(data){
   catalog=data.catalog
   revision=data.revision
-  dirty=data.dirty
+  dirty=server?data.dirty:JSON.stringify(catalog)!==JSON.stringify(original())
   $('#app').hidden=false
   $('#login').hidden=true
   $('#logout').hidden=!server
