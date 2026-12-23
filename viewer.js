@@ -572,8 +572,10 @@ function alignPrint(node,smooth=false){
   if(!node)return
   cancelDestination()
   const rect=node.getBoundingClientRect()
-  const first=node.dataset.index==='0'
-  const padding=first?parseFloat(getComputedStyle(node.parentElement).paddingTop)||0:0
+  // Atlas uses the chapter gap only when scrolling past a title. A direct
+  // entry should centre the photograph regardless of that whitespace.
+  const reserveTop=edition.layout!=='atlas'&&node.dataset.index==='0'
+  const padding=reserveTop?parseFloat(getComputedStyle(node.parentElement).paddingTop)||0:0
   const offset=Math.max(padding,(viewHeight()-rect.height)/2)
   const top=Math.max(0,scroller.scrollTop+rect.top-viewTop()-offset)
   if(smooth&&!reduce.matches&&Math.abs(scroller.scrollTop-top)>1){
