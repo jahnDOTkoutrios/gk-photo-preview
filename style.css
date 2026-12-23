@@ -655,11 +655,25 @@ body:has(#large[open]) #back{visibility:hidden}
 /* 10. Atlas. Three covers share each spread, then the project titles
    stay in the left margin while the photographs pass down the centre. */
 #site[data-layout=atlas]{--edge:2.25vw;--ui-size:var(--type);--directory-width:clamp(126px,10vw,185px)}
-#site[data-layout=atlas][data-page=project] header{background:transparent}
+#site[data-layout=atlas] header{background:transparent}
+#site[data-layout=atlas][data-page=overview] #index{grid-column:3;justify-self:end}
+#site[data-layout=atlas][data-page=project] #index{display:none}
+#site[data-layout=atlas] + #sheet.prints .sheet-head{
+ display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ height:auto;padding:calc(clamp(12px,2.1vh,34px) + env(safe-area-inset-top)) 2.25vw 10px;
+ background:transparent;pointer-events:none
+}
+#site[data-layout=atlas] + #sheet.prints #heading{
+ grid-column:2;font-size:var(--name);line-height:1.07;letter-spacing:-.029em;padding:5px 0 10px;
+ transition:opacity .32s,translate .5s var(--ease)
+}
+#site[data-layout=atlas] + #sheet.prints #close-sheet{grid-column:3;justify-self:end;pointer-events:auto}
+html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{opacity:0;translate:0 -125%}
+#site[data-layout=atlas] :is(.seam,.all-projects) > span{display:block}
 @media(min-width:701px) and (prefers-reduced-motion:no-preference){
- #site[data-layout=atlas][data-page=project].away header{transform:none;opacity:1}
+ html:not(.atlas-scroll) #site[data-layout=atlas][data-page=project].away header{transform:none;opacity:1}
  #site[data-layout=atlas][data-page=project] #home{transition:opacity .32s,translate .5s var(--ease)}
- #site[data-layout=atlas][data-page=project].away #home:not(:focus-visible){translate:0 -125%;opacity:0;pointer-events:none}
+ html:not(.atlas-scroll) #site[data-layout=atlas][data-page=project].away #home:not(:focus-visible){translate:0 -125%;opacity:0;pointer-events:none}
 }
 #site[data-layout=atlas] .overview{
  display:grid;grid-template-columns:repeat(100,minmax(0,1fr));
@@ -668,7 +682,6 @@ body:has(#large[open]) #back{visibility:hidden}
  padding:clamp(102px,15svh,200px) 0 calc(6svh + env(safe-area-inset-bottom));align-items:start
 }
 #site[data-layout=atlas] #info,#site[data-layout=atlas] #series{display:none}
-#site[data-layout=atlas][data-page=project] #index{grid-column:1;justify-self:start;margin:0}
 #site[data-layout=atlas][data-page=project] footer{
  display:block;position:fixed;left:var(--edge);bottom:calc(var(--top) + 13px + env(safe-area-inset-bottom));
  padding:0;pointer-events:none;z-index:4
@@ -724,9 +737,16 @@ body:has(#large[open]) #back{visibility:hidden}
 #site[data-layout=atlas] .story .plate:nth-child(4n+3){--width:69vw}
 #site[data-layout=atlas] .story .plate:nth-child(4n){--width:61vw}
 #site[data-layout=atlas] .story .plate.portrait:nth-child(n){--width:50vw;align-self:center;margin:0}
-#site[data-layout=atlas] .seam{margin-top:25svh}
-@media(min-width:701px){
- #site[data-layout=atlas] .seam{visibility:hidden;margin-top:20svh}
+/* Let the title rest at the centre while the page keeps scrolling. */
+#site[data-layout=atlas] .seam{
+ color:var(--ink);margin:40svh 0 0;min-height:calc(1.2em + 26svh);font-weight:inherit
+}
+#site[data-layout=atlas] .seam + .story{padding-top:40svh}
+@media(prefers-reduced-motion:no-preference){
+ #site[data-layout=atlas] .seam > span{position:sticky;top:calc(50svh - .6em)}
+}
+@media(prefers-reduced-motion:reduce){
+ #site[data-layout=atlas] .seam{min-height:0}
 }
 @media(max-width:900px){
  .introduction{margin-bottom:14svh}
@@ -734,6 +754,7 @@ body:has(#large[open]) #back{visibility:hidden}
 }
 @media(max-width:700px){
  #site[data-layout=atlas]{--edge:17px}
+ .atlas-scroll #site[data-layout=atlas] + #sheet.prints .sheet-head{padding-top:calc(9px + env(safe-area-inset-top))}
  #site[data-layout=atlas] .overview{padding-top:13svh;grid-template-rows:auto}
  #site[data-layout=atlas] .work:nth-of-type(n){grid-column:5/56;margin:0;--limit:46svh}
  #site[data-layout=atlas] .work:nth-of-type(even){grid-column:64/96;margin-top:9svh}
@@ -752,12 +773,19 @@ html.atlas-scroll:has(dialog[open]){overflow:hidden}
 .atlas-scroll #site[data-layout=atlas]{height:auto;min-height:100svh}
 .atlas-scroll #site[data-layout=atlas] #stage{height:auto;overflow:visible;overscroll-behavior:auto;touch-action:auto}
 .atlas-scroll #site[data-layout=atlas] header{position:fixed}
+.atlas-scroll #site[data-layout=atlas] header,
+.atlas-scroll #site[data-layout=atlas] + #sheet.prints .sheet-head{
+ background:var(--paper);padding-inline:var(--edge,17px);
+ transition:transform .48s var(--ease),background-color 0s
+}
+@media(prefers-reduced-motion:no-preference){
+ .atlas-scroll #site[data-layout=atlas].away header:not(:has(:focus-visible)),
+ .atlas-scroll #site[data-layout=atlas] + #sheet.prints.away .sheet-head:not(:has(button:focus-visible)){
+   transform:translate3d(0,-105%,0);opacity:1;background:transparent;transition-delay:0s,.48s
+ }
+}
 .atlas-scroll #site[data-layout=atlas][data-page=project] footer{display:none}
 .atlas-scroll #site[data-layout=atlas] .directory{display:none}
-.atlas-scroll #site[data-layout=atlas] .seam{
- visibility:visible;color:var(--ink);padding:0;margin-top:clamp(112px,26svh,280px)
-}
-.atlas-scroll #site[data-layout=atlas] .seam + .story{padding-top:clamp(112px,26svh,280px)}
 .atlas-scroll #site[data-layout=atlas] .all-projects{padding-bottom:calc(14svh + env(safe-area-inset-bottom))}
 .mini.atlas img{position:absolute;height:58%;width:49%;top:13%;left:6%}
 .mini.atlas img+img{top:41%;left:60%;height:38%;width:31%}

@@ -485,25 +485,28 @@ function fadeNeighbours(last,origin){
 function entrance(root,nodes,hero=null){
   if(reduce.matches)return
   const visibleHeight=(root===stage?viewHeight():root.clientHeight)||innerHeight
-  const atlas=root===stage&&edition.layout==='atlas'
-  const appear=(el,delay,direction=0)=>{
+  const atlas=edition.layout==='atlas'
+  const outside=new WeakSet()
+  const appear=(el,delay,direction=0,replay=false)=>{
     const image=el.querySelector('img')
     const show=()=>{
-      if(!el.isConnected||!el.hasAttribute('data-wait'))return
+      if(!el.isConnected||(!replay&&!el.hasAttribute('data-wait')))return
       el.removeAttribute('data-wait')
       if(reduce.matches)return
       const entering=atlas&&direction&&image
-      const distance=entering?direction*Math.min(110,Math.max(48,viewHeight()*.105)):42
-      const eased={duration:entering?1050:950,delay,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'}
-      ;(image||el).animate?.([
-        {opacity:entering ? .18 : 0,transform:'translate3d(0,'+distance+'px,0)'},
+      const distance=entering?direction*Math.min(110,Math.max(48,viewHeight()*.105)):(direction||1)*42
+      const eased={duration:replay?850:entering?1050:950,delay,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'}
+      // Animate children so their own motion cannot retrigger the observer.
+      const subjects=image?[image]:atlas&&el.children.length?el.children:[el]
+      for(const subject of subjects)subject.animate?.([
+        {opacity:replay ? .48 : entering ? .18 : 0,transform:'translate3d(0,'+distance+'px,0)'},
         {opacity:1,transform:'translate3d(0,0,0)'}
       ],eased)
       const caption=el.querySelector('.work-caption,.label')
       if(caption&&getComputedStyle(caption).opacity==='0')return
       caption?.animate?.([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{...eased,duration:670,delay:delay+125})
     }
-    if(!image)return show()
+    if(!image||replay)return show()
     if(image.decode)return decode(image).then(show)
     if(image.complete)return show()
     image.addEventListener('load',show,{once:true})
@@ -512,14 +515,23 @@ function entrance(root,nodes,hero=null){
   const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{
     let rank=0
     for(const e of entries){
-      if(!e.isIntersecting)continue
-      observer.unobserve(e.target)
-      const direction=e.boundingClientRect?.top<0?-1:1
-      appear(e.target,Math.min(rank++,3)*68,direction)
+      const el=e.target
+      if(!e.isIntersecting){
+        // Leave the painted image intact beyond Safari's visible top edge.
+        if(atlas)outside.add(el)
+        continue
+      }
+      if(!atlas)observer.unobserve(el)
+      if(atlas&&!outside.delete(el))continue
+      const replay=!el.hasAttribute('data-wait')
+      if(replay&&(el.style.zIndex||large.open))continue
+      const direction=e.boundingClientRect?.top<(e.rootBounds?.top||0)?-1:1
+      appear(el,Math.min(rank++,3)*68,direction,replay)
     }
-  },{root:atlas?null:root,rootMargin:atlas?'0px':'72px 0px',threshold:0}):null
+  },{root:atlas&&root===stage?null:root,rootMargin:atlas?'0px':'72px 0px',threshold:0}):null
   let rank=0
   for(const el of nodes){
+    if(atlas)observer?.observe(el)
     if(hero&&el===hero.parentElement){
       const caption=el.querySelector('.work-caption')
       if(caption)caption.animate?.([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:550,delay:395,fill:'backwards'})
@@ -530,6 +542,7 @@ function entrance(root,nodes,hero=null){
     if(!onScreen&&!observer)continue
     el.setAttribute('data-wait','')
     if(onScreen)appear(el,(hero?120:20)+Math.min(4,rank++)*82)
+    else if(atlas)outside.add(el)
     else observer.observe(el)
   }
   return observer
@@ -638,6 +651,26 @@ async function visitAtlas(item){
   alignPrint(node,!far)
   if(far)transition(image,[{transform:'translateY(20px)',opacity:.74},{transform:'none',opacity:1}],520)
 }
+// The menu has its own short exit so the cover can return immediately.
+function staggerDirectory(list,leaving=false){
+  if(!list||reduce.matches||!list.animate||phone.matches)return
+  const items=[...list.children]
+  if(leaving){
+    list.inert=true
+    list.setAttribute('aria-hidden','true')
+    site.append(list)
+    items.reverse()
+  }
+  const interval=Math.min(leaving?12:23,(leaving?175:330)/items.length)
+  items.forEach((el,i)=>{
+    const frames=leaving
+      ? [{opacity:getComputedStyle(el).opacity,transform:getComputedStyle(el).transform},{opacity:0,transform:'translateY(-9px)'}]
+      : [{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}]
+    const animation=el.animate(frames,{duration:leaving?220:520,delay:i*interval,
+      fill:leaving?'both':'backwards',easing:leaving?'cubic-bezier(.52,0,.78,.45)':'cubic-bezier(.16,.72,.2,1)'})
+    if(leaving&&i===items.length-1)animation.onfinish=animation.oncancel=()=>list.remove()
+  })
+}
 function continuousPage(){
   const book=make('div','chapters'), order=folioOrder()
   if(edition.layout==='atlas'){
@@ -650,13 +683,11 @@ function continuousPage(){
       directory.append(b)
     }
     book.append(directory)
-    if(!reduce.matches)[...directory.children].forEach((b,i)=>b.animate?.(
-      [{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
-      {duration:485,delay:i*22,fill:'backwards',easing:'cubic-bezier(.16,.7,.3,1)'}))
   }
   for(const [n,p] of order.entries()){
     if(n){
-      const seam=make('h2','seam',p.title)
+      const seam=make('h2','seam')
+      seam.append(make('span','',p.title))
       seam.setAttribute('aria-hidden','true')
       book.append(seam)
     }
@@ -671,7 +702,9 @@ function continuousPage(){
     book.append(chapter)
     chapterNodes.set(p.id,chapter)
   }
-  book.append(button('all-projects link','All projects',returnHome,true))
+  const end=button('all-projects link','All projects',returnHome)
+  end.append(make('span','','All projects'))
+  book.append(end)
   return book
 }
 function watchFlow(){
@@ -760,7 +793,10 @@ function spread(){
   }else if(!sheet.open&&last?.matches('.overview,.story,.chapters'))fadeNeighbours(last,source?.image)
   chapterNodes.clear()
   const page=overview?overviewPage():continuous()?continuousPage():storyPage()
+  site.querySelector(':scope > .directory')?.remove()
+  if(overview)staggerDirectory(last?.querySelector('.directory'),true)
   stage.replaceChildren(page)
+  staggerDirectory(page.querySelector('.directory'))
   scroller.scrollTop=0
   const selected=overview?page.querySelector('.work[data-slug="'+project.id+'"]'):printNode(position)
   if(overview){
@@ -802,7 +838,9 @@ function positionCovers(){
   if(!overview||edition.layout!=='atlas')return
   const height=viewHeight(), width=stage.clientWidth
   const middle=scroller.scrollTop+height/2
-  const limit=Math.min(36,height*.045,width*.04)
+  // Separate the two depth planes even on phones, where the smaller
+  // covers still take up a third of the screen. Keep the frame uncropped.
+  const limit=Math.min(88,height*.105,width*.15)
   const updates=[]
   for(const work of stage.querySelectorAll('.overview .work')){
     if(reduce.matches){
@@ -812,7 +850,7 @@ function positionCovers(){
     const h=work.offsetHeight
     const distance=middle-work.offsetTop-h/2
     const progress=Math.max(-1,Math.min(1,2*distance/(height+h||1)))
-    const depth=work.offsetWidth<width*.3?1:.55
+    const depth=work.offsetWidth<width*(width<=700 ? .42 : .3)?1:.35
     const shift='0px '+Number((progress*limit*depth).toFixed(2))+'px'
     if(work.style.translate!==shift)updates.push([work,shift])
   }
@@ -871,6 +909,7 @@ function render(direction=0,rebuild=false) {
   site.dataset.flow=String(continuous())
   $('#back').textContent=continuous()?'Close':'All projects'
   $('#info').hidden=edition.layout==='atlas'
+  $('#index').hidden=edition.layout==='atlas'&&!overview
   site.dataset.page=overview?'overview':'project'
   site.classList.remove('away')
   stage.setAttribute('aria-label',overview?'Projects':'Photographs')
@@ -931,24 +970,30 @@ function step(direction) {
     select(next,n<0?next.images.length-1:0,direction,!inFlow())
   }else select(project,n,direction)
 }
-// A modal inside the current window. Trackpad inertia belongs to the same step.
-let wheelTime=-Infinity,wheelSum=0,wheelTaken=false
+// A flick advances once. Re-arm after a short rest, a reversal, or
+// sustained input. Never keep discarding events until the wheel stops.
+let wheelTime=-Infinity,wheelStep=-Infinity,wheelSum=0,wheelDirection=0
 large.addEventListener('wheel',e=>{
   if(!large.open||e.ctrlKey||e.metaKey)return
   e.preventDefault()
   const now=performance.now()
   const delta=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
   if(!delta)return
-  if(now-wheelTime>160 || (Math.sign(delta)!==Math.sign(wheelSum)&&Math.abs(delta)>10)){
-    wheelSum=0
-    wheelTaken=false
-  }
+  const direction=Math.sign(delta)
+  const idle=now-wheelTime>115
   wheelTime=now
-  if(wheelTaken)return
-  wheelSum+=delta
-  if(Math.abs(wheelSum)>=32){
-    wheelTaken=true
-    step(Math.sign(wheelSum))
+  if(idle||direction!==wheelDirection&&Math.abs(delta)>10){
+    wheelSum=0
+    wheelStep=-Infinity
+  }else if(direction!==wheelDirection)return
+  wheelDirection=direction
+  const repeat=now-wheelStep
+  if(repeat<400||repeat<850&&Math.abs(delta)<3)return
+  wheelSum+=Math.min(Math.abs(delta),100)
+  if(wheelSum>=32&&!wall.querySelector('[data-pending]')){
+    wheelStep=now
+    wheelSum=0
+    step(direction)
   }
 },{passive:false})
 function openLarge(i,owner=project) {
@@ -958,7 +1003,8 @@ function openLarge(i,owner=project) {
   const source=spreads()?capture(printNode(i)?.querySelector('img')):null
   position=i;setURL();announce()
   openedFrom={project,i}
-  wheelTime=-Infinity
+  wheelTime=wheelStep=-Infinity
+  wheelSum=wheelDirection=0
   wall.replaceChildren(frame(true))
   if(source){
     large.showModal()
@@ -1013,12 +1059,25 @@ function contactLinks(){
   }
   return contacts
 }
-let sheetObserver
+let sheetObserver,sheetY=0
+sheet.addEventListener('scroll',()=>{
+  if(!sheet.open||edition.layout!=='atlas')return
+  const y=sheet.scrollTop
+  if(Math.abs(y-sheetY)>5||y<24){
+    sheet.classList.toggle('away',y>70&&y>sheetY)
+    sheetY=y
+  }
+},{passive:true})
 function showSheet(kind){
   sheetObserver?.disconnect()
   const listing=edition.index==='list', prints=edition.index==='prints'&&kind==='index'
   sheet.classList.toggle('prints',prints)
-  $('#heading').textContent=kind==='index'?'Index':'George Koutrios'
+  sheet.classList.remove('away')
+  sheetY=0
+  const atlasIndex=prints&&edition.layout==='atlas'
+  $('#heading').textContent=atlasIndex?'george koutrios':kind==='index'?'Index':'George Koutrios'
+  if(atlasIndex)$('#heading').setAttribute('aria-label','George Koutrios · Index')
+  else $('#heading').removeAttribute('aria-label')
   panel.replaceChildren()
   if(kind==='index'){
     const grid=make('div',listing?'listing':'project-grid')
