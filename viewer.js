@@ -28,7 +28,7 @@ if(new URLSearchParams(location.search).has('draft')){
   document.body.append(status)
 }
 const byCover = project => project.images.findIndex(img => img.id === project.cover)
-let project, position, edition, previous, gesture, navigating = 0, scrollFrame
+let project, position, edition, previous, gesture, scrollFrame
 let ignoreClick = 0
 const current = () => project.images[position]
 const label = (photo,n) => photo.alt || project.title + ', ' + (n+1) + ' / ' + project.images.length
@@ -44,6 +44,10 @@ const bookmarks=new Map()
 const chapterNodes=new Map()
 const projectMap=new Map(projects.map(p=>[p.id,p]))
 const printNode=(i,p=project)=>(inFlow()?chapterNodes.get(p.id):stage)?.querySelector('.plate[data-index="'+i+'"]')
+// These listeners belong to the viewer only. Studio retains native editing.
+for(const event of ['selectstart','dragstart']){
+  document.addEventListener(event,e=>e.preventDefault(),true)
+}
 // Tab focus gets a custom marker. Pointer, shortcut and dialog focus stay quiet.
 window.addEventListener('keydown',e=>{
   if(e.key==='Tab')document.documentElement.classList.add('tabbing')
@@ -81,7 +85,24 @@ function picture(photo, alt='', small=false, lazy=false) {
 function transition(el, frames, ms=450) {
   if(!reduce.matches && el.animate) return el.animate(frames,{duration:ms,easing:'cubic-bezier(.22,.7,.2,1)'})
 }
+// Keep the last keyframe painted until the outgoing element is gone. A finish
+// callback can run a frame later than the end of the animation in WebKit.
+function afterFade(animation,done){
+  if(!animation)return done()
+  animation.effect.updateTiming({fill:'forwards'})
+  animation.onfinish=()=>{
+    done()
+    animation.cancel()
+  }
+}
+function decode(image){
+  if(image.loading==='lazy')image.loading='eager'
+  return image.decode().catch(()=>{})
+}
+const dismissals=new WeakMap()
 function openDialog(d) {
+  dismissals.get(d)?.cancel()
+  dismissals.delete(d)
   if(!d.open) d.showModal()
   if(spreads()&&d===sheet){
     transition(d,[{opacity:0},{opacity:1}],375)
@@ -91,14 +112,20 @@ function openDialog(d) {
 }
 function closeDialog(d,done) {
   if(!d.open) return done?.()
-  const a=transition(d,[{opacity:1},{opacity:0}],175)
-  const finish=()=>{d.close();done?.()}
-  if(a) a.onfinish=finish
-  else finish()
+  if(dismissals.has(d))return
+  const opacity=getComputedStyle(d).opacity
+  d.getAnimations?.().forEach(a=>a.cancel())
+  const a=transition(d,[{opacity},{opacity:0}],225)
+  if(a)dismissals.set(d,a)
+  afterFade(a,()=>{
+    dismissals.delete(d)
+    d.close()
+    done?.()
+  })
 }
 function stateFromURL() {
   const [design,slug,key] = location.hash.slice(1).split('/')
-  edition=editions.find(e=>e.id===design) || editions.find(e=>e.id==='07')
+  edition=editions.find(e=>e.id===design) || editions.find(e=>e.id==='10')
   overview=spreads()&&!projects.some(p=>p.id===slug)
   project=projects.find(p=>p.id===slug)||(overview&&stage.querySelector('.story')&&project)||projects[0]
   const n=project.images.findIndex(img=>img.id===key)
@@ -126,7 +153,7 @@ function announce() {
   }
   if(counter.textContent!==$('#count').textContent){
     counter.textContent=$('#count').textContent
-    if(inFlow())transition(counter,[{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],340)
+    if(inFlow())transition(edition.layout==='atlas'?$('#count'):counter,[{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],340)
   }
   if(inFlow())syncChapter()
   stage.querySelectorAll('.rail button').forEach((item,i)=>{
@@ -251,40 +278,44 @@ function frame(expanded=false) {
   return el
 }
 function exchange(container,fresh,direction) {
+  // Only replace a painted frame. A second click can arrive while the
+  // previous request is still decoding, in which case discard that request.
+  container.querySelector('.frame[data-pending]')?.remove()
   const old=container.lastElementChild
-  const ticket=++navigating
   const enter=()=>{
-    if(ticket!==navigating||!fresh.isConnected)return
+    if(!fresh.isConnected||fresh.parentElement!==container)return
+    fresh.removeAttribute('data-pending')
     fresh.style.visibility=''
-    if(old?.classList.contains('reel')&&fresh.classList.contains('reel')&&direction){
+    fresh.inert=false
+    if(!old){
+      transition(fresh,[{opacity:0},{opacity:1}],480)
+      return
+    }
+    old.inert=true
+    if(old.classList.contains('reel')&&fresh.classList.contains('reel')&&direction){
       changeReel(old,fresh,direction)
       return
     }
-    if(fresh.classList.contains('full-cover')&&old?.classList.contains('full-cover')){
-      const wipe=transition(fresh,[{clipPath:direction<0?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],670)
-      if(wipe)wipe.onfinish=()=>old.remove()
-      else old.remove()
-      return
-    }
-    const motion=direction*16
-    if(old){
-      old.inert=true
-      const leave=transition(old,[{opacity:1},{opacity:0,transform:'translate3d('+(-motion)+'px,0,0)'}],300)
-      if(leave) leave.onfinish=()=>old.remove()
-      else old.remove()
-    }
-    transition(fresh,[{opacity:0,transform:'translate3d('+motion+'px,0,0)'},{opacity:1,transform:'none'}],old?420:550)
+    const wipe=fresh.classList.contains('full-cover')&&old.classList.contains('full-cover')
+    // Fade one opaque composition over the other. Fading both exposes white
+    // paper halfway through the dissolve, even with both photos cached.
+    const animation=wipe?transition(fresh,[
+      {clipPath:direction<0?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}
+    ],670):transition(fresh,[{opacity:0},{opacity:1}],385)
+    if(animation)animation.onfinish=animation.oncancel=()=>old.remove()
+    else old.remove()
   }
-  if(old){
-    for(const child of [...container.children])if(child!==old)child.remove()
-    old.style.visibility=''
-    old.inert=true
+  const incoming=[...fresh.querySelectorAll('img')].filter(im=>im.decode)
+  if(incoming.length){
+    fresh.inert=true
+    fresh.dataset.pending=''
     fresh.style.visibility='hidden'
+    container.append(fresh)
+    Promise.all(incoming.map(decode)).then(enter)
+  }else{
+    container.append(fresh)
+    enter()
   }
-  container.append(fresh)
-  const incoming=[...fresh.querySelectorAll('img')].filter(im=>!im.complete&&im.decode)
-  if(old&&incoming.length)Promise.allSettled(incoming.map(im=>im.decode())).then(enter)
-  else enter()
 }
 // These layouts share the catalogue. Only the order of the opening spreads changes.
 function folioOrder(){
@@ -339,37 +370,56 @@ function workLink(p, index){
   }
   return link
 }
-// Move the same photograph between the two compositions without a mask or a crop.
-function carry(source,target){
-  if(!source||!target||source.src!==target.src||reduce.matches)return false
-  const a=source.rect, b=target.getBoundingClientRect()
-  if(!a.width||!b.width||a.bottom<0||a.top>innerHeight||b.bottom<0||b.top>innerHeight)return false
-  const offset='translate3d('+(a.left-b.left)+'px,'+(a.top-b.top)+'px,0) scale('+(a.width/b.width)+')'
-  const holder=target.parentElement
-  holder.style.zIndex='3'
-  const animation=target.animate?.([{transformOrigin:'0 0',transform:offset},{transformOrigin:'0 0',transform:'none'}],
-    {duration:770,easing:'cubic-bezier(.65,0,.13,1)'})
-  if(animation)animation.onfinish=animation.oncancel=()=>holder.style.zIndex=''
-  return !!animation
-}
+// Move the already painted image itself, including on the return trip.
+// A freshly created image with the same URL can still be one decode behind.
 function capture(image){
-  if(image&&image.complete&&image.naturalWidth)return {rect:image.getBoundingClientRect(),src:image.src}
+  if(!image?.complete||!image.naturalWidth||image.closest('[data-wait],[data-pending]'))return
+  const rect=image.getBoundingClientRect()
+  if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=innerHeight)return
+  return {image,rect,opacity:Number(getComputedStyle(image).opacity)}
 }
-// Briefly hold the departing prints in place while the chosen print travels.
-// These are presentation-only copies, never focus targets.
+function carry(source,target){
+  if(!source||!target||source.image.src!==target.src)return
+  const {image,rect:a,opacity}=source,holder=target.parentElement
+  target.getAnimations?.().forEach(anim=>anim.cancel())
+  const slot=holder.getBoundingClientRect()
+  if(slot.bottom<=0||slot.top>=innerHeight)return
+  holder.removeAttribute('data-wait')
+  image.getAnimations?.().forEach(anim=>anim.cancel())
+  image.alt=target.alt
+  if(image.isConnected&&wall.contains(target)){
+    // Reserve the exact print dimensions while the photo lives in the dialog.
+    image.replaceWith(target)
+    openedFrom.placeholder=target
+    target.style.visibility='hidden'
+    holder.prepend(image)
+  }else target.replaceWith(image)
+  if(reduce.matches||!image.animate)return image
+  const b=image.getBoundingClientRect()
+  if(!b.width||!b.height)return image
+  const offset='translate3d('+(a.left-b.left)+'px,'+(a.top-b.top)+'px,0) scale('+(a.width/b.width)+')'
+  holder.style.zIndex='3'
+  const motion=image.animate([
+    {transformOrigin:'0 0',transform:offset,opacity},
+    {transformOrigin:'0 0',transform:'none',opacity:1}
+  ],{duration:710,easing:'cubic-bezier(.58,0,.14,1)'})
+  motion.onfinish=motion.oncancel=()=>holder.style.zIndex=''
+  return image
+}
+// Measure first, then move the departing nodes out of the old layout. Cloning
+// lazy images can cause a fresh request or a one-frame jump to full opacity.
 function fadeNeighbours(last,origin){
-  if(reduce.matches||!last||sheet.open||picker.open||!last.animate)return
-  for(const photo of last.querySelectorAll('.work img,.plate img,.next-work img')){
-    if(photo===origin||!photo.naturalWidth)continue
-    const r=photo.getBoundingClientRect()
-    if(!r.width||r.bottom<0||r.top>innerHeight)continue
-    const copy=photo.cloneNode(false)
-    copy.alt=''
-    copy.setAttribute('aria-hidden','true')
-    Object.assign(copy.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',pointerEvents:'none'})
-    document.body.append(copy)
-    const fade=transition(copy,[{opacity:1},{opacity:0}],265)
-    fade.onfinish=fade.oncancel=()=>copy.remove()
+  if(reduce.matches||!last?.animate||picker.open)return
+  const photos=[...last.querySelectorAll('.work img,.plate img,.next-work img,.cover img')]
+    .filter(photo=>photo!==origin).map(capture).filter(Boolean)
+  for(const {image,rect:r,opacity} of photos){
+    if(!opacity)continue
+    image.getAnimations().forEach(anim=>anim.cancel())
+    image.alt=''
+    image.setAttribute('aria-hidden','true')
+    Object.assign(image.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',pointerEvents:'none'})
+    document.body.append(image)
+    afterFade(transition(image,[{opacity},{opacity:0}],360),()=>image.remove())
   }
 }
 // Set the initial state before paint. Only the picture moves, keeping its
@@ -392,18 +442,20 @@ function entrance(root,nodes,hero=null){
       if(caption&&getComputedStyle(caption).opacity==='0')return
       caption?.animate?.([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{...eased,duration:670,delay:delay+125})
     }
-    if(!image||image.complete)return show()
+    if(!image)return show()
+    if(image.decode)return decode(image).then(show)
+    if(image.complete)return show()
     image.addEventListener('load',show,{once:true})
     image.addEventListener('error',show,{once:true})
   }
   const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{
     let rank=0
     for(const e of entries){
-      if(!e.isIntersecting||e.intersectionRatio<.015)continue
+      if(!e.isIntersecting)continue
       observer.unobserve(e.target)
       appear(e.target,Math.min(rank++,3)*68)
     }
-  },{root,threshold:[0,.015]}):null
+  },{root,rootMargin:'72px 0px',threshold:0}):null
   let rank=0
   for(const el of nodes){
     if(hero&&el===hero.parentElement){
@@ -415,14 +467,14 @@ function entrance(root,nodes,hero=null){
     const onScreen=r.top<visibleHeight&&r.bottom>0
     if(!onScreen&&!observer)continue
     el.setAttribute('data-wait','')
-    if(onScreen)appear(el,(hero?265:50)+Math.min(4,rank++)*115)
+    if(onScreen)appear(el,(hero?120:20)+Math.min(4,rank++)*82)
     else observer.observe(el)
   }
   return observer
 }
 function enterPage(container,source,target){
   const moving=carry(source,target)
-  reveal=entrance(stage,container.querySelectorAll('.work,.plate,.continue,.seam,.all-projects'),moving?target:null)
+  reveal=entrance(stage,container.querySelectorAll('.introduction,.work,.plate,.continue,.seam,.all-projects'),moving)
 }
 // Every project contributes its own sequence. Only nearby images are requested.
 // The title and thumbnail strip follow the print passing the middle of the window.
@@ -490,6 +542,7 @@ function syncChapter(){
     active.classList.add('active')
     book.querySelectorAll('.directory button').forEach(item=>item.setAttribute('aria-current',String(item.dataset.slug===project.id)))
   }
+  if(edition.layout==='atlas')return
   const old=book.querySelector('.rail')
   if(old?.dataset.slug===project.id)return
   const list=rail(project.images)
@@ -500,6 +553,28 @@ function syncChapter(){
     [{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],
     {duration:510,delay:i*34,fill:'backwards',easing:'cubic-bezier(.2,.74,.2,1)'}))
 }
+// Keep the project list mounted. Wait for the requested print, and abandon
+// the jump if the reader scrolls or chooses another project in the meantime.
+let requestedPrint
+for(const type of ['wheel','pointerdown','keydown','touchstart']){
+  window.addEventListener(type,()=>{requestedPrint=null},{capture:true,passive:true})
+}
+async function visitAtlas(item){
+  const i=coverIndex(item),node=printNode(i,item)
+  const image=node.querySelector('img')
+  requestedPrint=image
+  if(image.decode)await decode(image)
+  if(requestedPrint!==image||!image.isConnected||!inFlow()||large.open||sheet.open||picker.open)return
+  requestedPrint=null
+  const far=Math.abs(node.getBoundingClientRect().top)>stage.clientHeight*1.6
+  node.removeAttribute('data-wait')
+  previous=project=item
+  position=i
+  announce()
+  setURL(true)
+  alignPrint(node,!far)
+  if(far)transition(image,[{transform:'translateY(20px)',opacity:.74},{transform:'none',opacity:1}],520)
+}
 function continuousPage(){
   const book=make('div','chapters'), order=folioOrder()
   if(edition.layout==='atlas'){
@@ -507,7 +582,7 @@ function continuousPage(){
     directory.setAttribute('role','group')
     directory.setAttribute('aria-label','Projects')
     for(const item of order){
-      const b=button('',item.title,()=>select(item,coverIndex(item),0,true),true)
+      const b=button('',item.title,()=>visitAtlas(item),true)
       b.dataset.slug=item.id
       directory.append(b)
     }
@@ -569,6 +644,11 @@ function rail(items){
 function overviewPage(){
   const order=folioOrder()
   const list=make('section','overview')
+  if(edition.layout==='atlas'){
+    const intro=make('div','introduction')
+    biography(intro)
+    list.append(intro)
+  }
   order.forEach((p,i)=>list.append(workLink(p,i)))
   if(edition.layout==='stream'){
     list.style.setProperty('--first-ratio',list.firstElementChild.style.getPropertyValue('--ratio'))
@@ -609,7 +689,10 @@ function spread(){
     last?.querySelector('.next-work[data-slug="'+project.id+'"] img')||earlier?.querySelector('.plate[data-index="'+coverIndex(project)+'"] img')
   const preview=sheet.open&&sheet.querySelector('.project.active .cover img')
   const source=capture(preview)||capture(origin)
-  if(last?.matches('.overview,.story,.chapters'))fadeNeighbours(last,origin)
+  if(preview&&source?.image===preview&&sheet.classList.contains('prints')){
+    fadeNeighbours(panel,preview)
+    sheet.close()
+  }else if(!sheet.open&&last?.matches('.overview,.story,.chapters'))fadeNeighbours(last,source?.image)
   chapterNodes.clear()
   const page=overview?overviewPage():continuous()?continuousPage():storyPage()
   stage.replaceChildren(page)
@@ -650,7 +733,6 @@ const autoHide=()=>!inFlow()&&(edition.layout!=='stream'||innerWidth<=700)
 function readScroll(){
   scrollFrame=0
   if(large.open||sheet.open||picker.open||!scrolling())return
-  site.classList.toggle('scrolled',stage.scrollTop>30)
   const delta=stage.scrollTop-lastScrollTop
   if(Math.abs(delta)>5||stage.scrollTop<24){
     site.classList.toggle('away',stage.scrollTop>70&&delta>0&&autoHide())
@@ -693,14 +775,16 @@ function render(direction=0,rebuild=false) {
   measurements=[]
   if(!spreads())chapterNodes.clear()
   site.dataset.flow=String(continuous())
-  site.classList.remove('scrolled')
   $('#back').textContent=continuous()?'Close':'All projects'
+  $('#info').hidden=edition.layout==='atlas'
   site.dataset.page=overview?'overview':'project'
   site.classList.remove('away')
   stage.setAttribute('aria-label',overview?'Projects':'Photographs')
   site.dataset.navigation=edition.navigation
   site.dataset.layout=edition.layout
   if(rebuild||previous!==project)navigation()
+  if(!spreads()&&!sheet.open&&stage.firstElementChild?.matches('.sequence,.salon')&&
+     (previous!==project||rebuild))fadeNeighbours(stage.firstElementChild)
   if(spreads())spread()
   else if(edition.layout==='sequence')sequence()
   else if(edition.layout==='salon'){
@@ -716,7 +800,6 @@ function render(direction=0,rebuild=false) {
   announce()
   previous=project
   lastScrollTop=stage.scrollTop
-  site.classList.toggle('scrolled',stage.scrollTop>30)
   if(!spreads()&&!['sequence','salon','reel'].includes(edition.layout)&&!navigator.connection?.saveData) {
     for(const i of [-1,1])picture(adjacent(i))
   }
@@ -764,11 +847,11 @@ function openLarge(i,owner=project) {
   if(source){
     large.showModal()
     carry(source,wall.querySelector('img'))
-    const original=printNode(i)?.querySelector('img')
-    original.style.visibility='hidden'
-    large.addEventListener('close',()=>original.style.visibility='',{once:true})
-    transition(large,[{backgroundColor:'transparent'},{backgroundColor:'white'}],420)
+    transition(large,[{backgroundColor:'rgb(255 255 255 / 0)'},{backgroundColor:'white'}],420)
   }else openDialog(large)
+}
+function releasePrint(){
+  if(openedFrom?.placeholder)openedFrom.placeholder.style.visibility=''
 }
 function closeLarge(){
   if(!large.open)return
@@ -784,12 +867,21 @@ function closeLarge(){
     }else render(0,previous!==project)
   }
   if(source&&same){
-    const original=printNode(openedFrom.i,openedFrom.project)?.querySelector('img')
-    if(original)original.style.visibility=''
+    releasePrint()
+    large.getAnimations?.().forEach(a=>a.cancel())
     large.close()
     restore()
   }
-  else closeDialog(large,restore)
+  else closeDialog(large,()=>{releasePrint();restore()})
+}
+function biography(parent){
+  const text=make('p','bio','George Koutrios ist ein Fotograf aus Zürich, der die Stadt, die Natur und die Menschen gerne fotografiert.')
+  text.lang='de'
+  const contacts=make('div','contact')
+  for(const [name,url] of [['Email','mailto:fashion@georgekoutrios.ch'],['Instagram','https://www.instagram.com/gk_fotografie_/'],['Impressum','https://georgekoutrios.photo/impressum/']]){
+    const a=make('a','link',name);a.href=url;a.rel='noopener';a.target='_blank';contacts.append(a)
+  }
+  parent.append(text,contacts)
 }
 let sheetObserver
 function showSheet(kind){
@@ -829,17 +921,11 @@ function showSheet(kind){
       }
     }
   }else{
-    const text=make('p','bio','George Koutrios ist ein Fotograf aus Zürich, der die Stadt, die Natur und die Menschen gerne fotografiert.')
-    text.lang='de'
-    const contacts=make('div','contact')
-    for(const [name,url] of [['Email','mailto:fashion@georgekoutrios.ch'],['Instagram','https://www.instagram.com/gk_fotografie_/'],['Impressum','https://georgekoutrios.photo/impressum/']]){
-      const a=make('a','link',name);a.href=url;a.rel='noopener';a.target='_blank';contacts.append(a)
-    }
-    panel.append(text,contacts)
+    biography(panel)
   }
   const foot=make('div','panel-foot')
-  foot.append(button('link',kind==='index'?'Info':'Index',()=>showSheet(kind==='index'?'info':'index'),true),
-    button('link','Designs',showPicker,true))
+  if(edition.layout!=='atlas')foot.append(button('link',kind==='index'?'Info':'Index',()=>showSheet(kind==='index'?'info':'index'),true))
+  foot.append(button('link','Designs',showPicker,true))
   panel.append(foot)
   if(!sheet.open)openDialog(sheet)
   sheet.scrollTop=0
@@ -848,7 +934,7 @@ function showSheet(kind){
 sheet.addEventListener('close',()=>sheetObserver?.disconnect())
 function showPicker(){
   if(picker.open){closeDialog(picker);return}
-  if(large.open){large.close();wall.replaceChildren();render(0,previous!==project)}
+  if(large.open){releasePrint();large.close();wall.replaceChildren();render(0,previous!==project)}
   if(sheet.open)sheet.close()
   const versions=$('#versions')
   versions.replaceChildren()
@@ -953,6 +1039,7 @@ for(const surface of [stage,wall]){
   surface.addEventListener('click',e=>{if(Date.now()<ignoreClick){e.preventDefault();e.stopImmediatePropagation()}},true)
 }
 window.addEventListener('hashchange',()=>{
+  releasePrint()
   for(const d of [picker,sheet,large])if(d.open)d.close()
   stateFromURL();render(0,true);setURL()
 })
