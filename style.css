@@ -214,7 +214,7 @@ dialog::backdrop{background:transparent}
  .salon .plate:hover:after{transform:translateX(-50%) scaleX(1)!important}
 }
 
-/* 06. Bleed to the edge. F or a tap in the middle shows the entire photograph. */
+/* 06. Scale to the longest fitting edge with a dark surround. */
 #site[data-layout=cover]{display:block;background:#101010;color:white;position:relative;isolation:isolate}
 [data-layout=cover] header,[data-layout=cover] footer{position:absolute;inset:0 0 auto;height:auto;pointer-events:none;gap:22px;z-index:2}
 [data-layout=cover] header{align-items:flex-start;padding-top:var(--margin)}
@@ -225,7 +225,7 @@ dialog::backdrop{background:transparent}
 [data-layout=cover] #stage{position:absolute;inset:0}
 [data-layout=cover] #stage:after{position:absolute;content:"";inset:0;pointer-events:none;background:linear-gradient(180deg,#0007,transparent 28%,transparent 74%,#0008);z-index:1}
 .full-cover{background:#101010}
-.full-cover .plate img{width:100%;height:100%;max-height:none;object-fit:cover}
+.full-cover .plate img{width:100%;height:100%;max-height:none;object-fit:contain}
 .full-cover .edge{width:35%}
 .full-cover .plate figcaption{bottom:12vh;z-index:2}
 [data-layout=cover] #title{font-size:clamp(1.12rem,1.8vw,2.25rem);letter-spacing:-.015em}
@@ -235,16 +235,13 @@ dialog::backdrop{background:transparent}
 [data-navigation=line] .tick[aria-current=true]:before,[data-navigation=line] .tick:hover:before{opacity:1;height:2px}
 @media(min-aspect-ratio:1/1){
  .full-cover.upright .plate img{object-fit:contain;object-position:72% center}
- .full-cover[data-photo=wp-1465] .plate img{object-position:center 12%}
 }
 @media(min-aspect-ratio:1/1) and (max-aspect-ratio:5/4){
  .full-cover.upright .plate img{object-position:90% center}
 }
 @media(max-aspect-ratio:1/1){
- .full-cover[data-photo=wp-1465] .plate img{object-position:18% center}
  /* The bird reaches the very top of the frame. Leave room for the masthead. */
  .full-cover[data-photo=wp-1477] .plate img{object-fit:contain;max-height:76%;object-position:center}
- .full-cover[data-photo=wp-1544] .plate img{object-position:45% center}
 }
 @media(max-aspect-ratio:1/1) and (min-width:681px){
  .salon{padding:0 6vw;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));gap:2vw}
@@ -381,6 +378,7 @@ dialog::backdrop{background:transparent}
 /* 07. A sequence of unequal spreads. Each project opens onto the same print. */
 [data-layout=folio] .overview{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
+ grid-template-rows:minmax(74svh,auto);
  padding-block:clamp(104px,15.5svh,240px) 16svh;row-gap:clamp(70px,13svh,190px)
 }
 [data-layout=folio] .work{max-width:none;--width:46vw;--limit:60svh}
@@ -475,9 +473,14 @@ dialog::backdrop{background:transparent}
 #designs .mini{max-height:14svh;margin-bottom:6px}
 #designs .edition:focus-visible{outline-offset:3px}
 #designs .prototype{margin-top:16px;padding-top:8px}
-#sheet:has(.listing) .project.active .cover{opacity:1}
-#sheet:has(.listing) .cover{transition:opacity .45s}
-#sheet:has(.listing) .label{align-items:start}
+#site[data-navigation=folio] + #sheet::backdrop{background:#ffffff38;backdrop-filter:blur(13px)}
+#site[data-navigation=folio] + #sheet{background:#ffffffed}
+#site[data-navigation=folio] + #sheet .sheet-head{background:transparent}
+#site[data-navigation=folio] + #sheet .listing .cover img{height:auto;width:auto;max-width:100%;max-height:100%}
+#site[data-navigation=folio] + #sheet .listing .project{transition:color .34s}
+#site[data-navigation=folio] + #sheet .listing .cover{transition:opacity .46s var(--ease),translate .62s var(--ease);translate:0 10px}
+#site[data-navigation=folio] + #sheet .listing .project.active .cover{translate:0}
+.listing .label{align-items:start}
 .listing .label small{margin-top:.38em}
 @media(max-width:900px){
  #site[data-layout=contact]{--edge:20px}
@@ -495,7 +498,7 @@ dialog::backdrop{background:transparent}
  }
  [data-navigation=folio] header #back{font-size:14px}
  [data-navigation=folio] #back svg{width:16px}
- #site[data-layout=folio] .overview{display:flex;flex-direction:column;gap:9svh;padding:13svh 0}
+ #site[data-layout=folio] .overview{display:flex;flex-direction:column;gap:11svh;padding:13svh 0}
  #site[data-layout=folio] .work:nth-child(n){margin:0 0 0 5vw;--width:86vw;--limit:56svh;align-self:flex-start}
  #site[data-layout=folio] .work:nth-child(even){margin:0 6vw 0 0;align-self:flex-end;--width:69vw}
  #site[data-layout=folio] .work.portrait{--width:51vw;margin-right:10vw}
@@ -513,6 +516,7 @@ dialog::backdrop{background:transparent}
  [data-layout=contact] .work .work-caption,[data-layout=contact] .print-no{position:static;opacity:1;justify-content:flex-start;font-size:13px;margin-top:7px}
  [data-layout=stream] .rail{display:none}
  [data-layout=stream] :is(.overview,.story){--cap:min(calc(84vw / var(--first-ratio)),61svh)}
+ [data-layout=stream] .overview:before{height:6svh}
  [data-layout=stream] :is(.work,.story .plate){--width:84vw;--limit:61svh}
  [data-layout=stream] .work .work-caption{display:flex}
  #site[data-layout=stream][data-page=project] #series{flex-direction:row;align-items:center;gap:.8em;max-width:none}

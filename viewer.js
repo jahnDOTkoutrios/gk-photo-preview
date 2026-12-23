@@ -70,6 +70,10 @@ function transition(el, frames, ms=450) {
 }
 function openDialog(d) {
   if(!d.open) d.showModal()
+  if(spreads()&&d===sheet){
+    transition(d,[{opacity:0},{opacity:1}],375)
+    return
+  }
   transition(d,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],320)
 }
 function closeDialog(d,done) {
@@ -327,6 +331,23 @@ function carry(source,target){
 function capture(image){
   if(image&&image.complete&&image.naturalWidth)return {rect:image.getBoundingClientRect(),src:image.src}
 }
+// Briefly hold the departing prints in place while the chosen print travels.
+// These are presentation-only copies, never focus targets.
+function fadeNeighbours(last,origin){
+  if(reduce.matches||!last||sheet.open||picker.open||!last.animate)return
+  for(const photo of last.querySelectorAll('.work img,.plate img,.next-work img')){
+    if(photo===origin||!photo.naturalWidth)continue
+    const r=photo.getBoundingClientRect()
+    if(!r.width||r.bottom<0||r.top>innerHeight)continue
+    const copy=photo.cloneNode(false)
+    copy.alt=''
+    copy.setAttribute('aria-hidden','true')
+    Object.assign(copy.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',pointerEvents:'none'})
+    document.body.append(copy)
+    const fade=transition(copy,[{opacity:1},{opacity:0}],265)
+    fade.onfinish=fade.oncancel=()=>copy.remove()
+  }
+}
 function enterPage(container,source,target){
   const moving=carry(source,target)
   if(reduce.matches)return
@@ -407,7 +428,9 @@ function spread(){
   const last=stage.firstElementChild
   const origin=last?.matches('.overview')?last.querySelector('.work[data-slug="'+project.id+'"] img'):
     last?.querySelector('.next-work[data-slug="'+project.id+'"] img')||last?.querySelector('.plate[data-index="'+coverIndex(project)+'"] img')
-  const source=capture(origin)
+  const preview=sheet.open&&sheet.querySelector('.listing .project.active .cover img')
+  const source=capture(preview)||capture(origin)
+  if(last?.matches('.overview,.story'))fadeNeighbours(last,origin)
   const page=overview?overviewPage():storyPage()
   stage.replaceChildren(page)
   stage.scrollTop=0
@@ -415,7 +438,8 @@ function spread(){
   if(overview){
     const mark=bookmarks.get(edition.layout)
     if(mark&&mark.width===stage.clientWidth&&mark.height===stage.clientHeight)stage.scrollTop=mark.y
-    else if(last?.matches('.story')||project!==projects[0]||edition.layout==='stream')center(selected)
+    else if(last?.matches('.story')||edition.layout==='stream')center(selected)
+    if(edition.layout==='stream'&&stage.scrollTop===0)project=projects[0]
     if(last?.matches('.story'))selected?.focus({preventScroll:true})
   }else{
     if(position||edition.layout==='stream')center(selected)
@@ -423,7 +447,7 @@ function spread(){
   }
   enterPage(page,source,selected?.querySelector('img'))
   lastScrollTop=stage.scrollTop
-  site.classList.remove('away')
+  site.classList.toggle('away',overview&&stage.scrollTop>70&&autoHide())
 }
 function sequence() {
   const run=make('section','sequence')
@@ -436,13 +460,14 @@ function sequence() {
   if(position)center(node)
   transition(run,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}])
 }
+const autoHide=()=>edition.layout!=='stream'||innerWidth<=700
 // Keep native momentum. Each frame has its intrinsic ratio before the image arrives.
 function readScroll(){
   scrollFrame=0
   if(large.open||sheet.open||picker.open||!scrolling())return
   const delta=stage.scrollTop-lastScrollTop
   if(Math.abs(delta)>5||stage.scrollTop<24){
-    site.classList.toggle('away',stage.scrollTop>88&&delta>0&&edition.layout!=='stream')
+    site.classList.toggle('away',stage.scrollTop>70&&delta>0&&autoHide())
     lastScrollTop=stage.scrollTop
   }
   // A contact sheet has no single current frame until a picture is chosen.
@@ -451,7 +476,7 @@ function readScroll(){
   let nearest,best=Infinity
   for(const el of stage.querySelectorAll(overview?'.work':'.plate')){
     const rect=el.getBoundingClientRect()
-    const distance=Math.abs(rect.top+rect.height/2-mid)
+    const distance=stage.scrollTop<8?0:Math.abs(rect.top+rect.height/2-mid)
     if(distance<best){best=distance;nearest=el}
   }
   if(!nearest)return
@@ -465,6 +490,9 @@ function readScroll(){
 }
 stage.addEventListener('scroll',()=>{
   if(scrolling()&&!scrollFrame)scrollFrame=requestAnimationFrame(readScroll)
+},{passive:true})
+stage.addEventListener('pointermove',e=>{
+  if(scrolling()&&e.pointerType==='mouse'&&e.clientY<45)site.classList.remove('away')
 },{passive:true})
 function render(direction=0,rebuild=false) {
   if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0}
@@ -532,6 +560,9 @@ function openLarge(i) {
   if(source){
     large.showModal()
     carry(source,wall.querySelector('img'))
+    const original=stage.querySelector('.plate[data-index="'+i+'"] img')
+    original.style.visibility='hidden'
+    large.addEventListener('close',()=>original.style.visibility='',{once:true})
     transition(large,[{backgroundColor:'transparent'},{backgroundColor:'white'}],420)
   }else openDialog(large)
 }
@@ -548,7 +579,12 @@ function closeLarge(){
       if(source)carry(source,node.querySelector('img'))
     }else render(0,previous!==project)
   }
-  if(source&&same){large.close();restore()}
+  if(source&&same){
+    const original=stage.querySelector('.plate[data-index="'+openedFrom.i+'"] img')
+    if(original)original.style.visibility=''
+    large.close()
+    restore()
+  }
   else closeDialog(large,restore)
 }
 function showSheet(kind){
@@ -577,6 +613,12 @@ function showSheet(kind){
       if(!reduce.matches&&!listing&&b.animate)b.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:500,delay:i*32,fill:'backwards',easing:'cubic-bezier(.22,.7,.2,1)'})
     })
     panel.append(grid)
+    if(spreads()&&!reduce.matches){
+      for(const [i,row] of [...grid.querySelectorAll('.label')].entries()){
+        row.animate?.([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],
+          {duration:510,delay:Math.min(i,9)*32,fill:'backwards',easing:'cubic-bezier(.2,.75,.2,1)'})
+      }
+    }
   }else{
     const text=make('p','bio','George Koutrios ist ein Fotograf aus Zürich, der die Stadt, die Natur und die Menschen gerne fotografiert.')
     text.lang='de'
