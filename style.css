@@ -760,7 +760,7 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
  #site[data-layout=atlas] .seam > span{position:sticky;top:calc(50svh - .6em)}
 }
 @media(prefers-reduced-motion:reduce){
- #site[data-layout=atlas] .seam{min-height:0}
+ #site[data-layout=atlas] .seam{min-height:0;opacity:1}
 }
 @media(max-width:900px){
  #site[data-layout=atlas] .overview{--spread-height:38svh;--row-space:10svh}
@@ -796,11 +796,13 @@ html.atlas-scroll:has(dialog[open]){overflow:hidden}
  background:var(--paper);padding-inline:var(--edge,17px);
  transition:transform .48s var(--ease),background-color 0s
 }
-@media(prefers-reduced-motion:no-preference){
- .atlas-scroll #site[data-layout=atlas].away header:not(:has(:focus-visible)),
- .atlas-scroll #site[data-layout=atlas] + #sheet.prints.away .sheet-head:not(:has(button:focus-visible)){
-   transform:translate3d(0,-105%,0);opacity:1;background:transparent;transition-delay:0s,.48s
- }
+/* Let Safari composite the scrolling photos under its status area. */
+.atlas-scroll #site[data-layout=atlas].away header:not(:has(:focus-visible)){
+ position:absolute;top:var(--release-y,0px)
+}
+.atlas-scroll #site[data-layout=atlas].away header:not(:has(:focus-visible)),
+.atlas-scroll #site[data-layout=atlas] + #sheet.prints.away .sheet-head:not(:has(button:focus-visible)){
+ transform:translate3d(0,-105%,0);opacity:1;background:transparent;transition-delay:0s,.48s
 }
 .atlas-scroll #site[data-layout=atlas][data-page=project] footer{display:none}
 .atlas-scroll #site[data-layout=atlas] .directory{display:none}

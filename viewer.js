@@ -521,6 +521,10 @@ function entrance(root,nodes,hero=null){
   const visibleHeight=(root===stage?viewHeight():root.clientHeight)||innerHeight
   const atlas=edition.layout==='atlas'
   const outside=new WeakSet()
+  // The title's parent includes the space used for its short centre hold.
+  // Wait until most of that space is visible before starting the entrance.
+  const titles=atlas&&root===stage&&inFlow()
+  const titleThreshold=.96
   const appear=(el,delay,direction=0,replay=false)=>{
     const image=el.querySelector('img')
     const show=()=>{
@@ -547,6 +551,16 @@ function entrance(root,nodes,hero=null){
     let rank=0
     for(const e of entries){
       const el=e.target
+      if(titles&&el.classList.contains('seam')){
+        if(!e.isIntersecting){
+          el.setAttribute('data-wait','')
+        }else if(e.intersectionRatio>=titleThreshold&&el.hasAttribute('data-wait')){
+          const r=e.boundingClientRect
+          const fromAbove=r.top+r.height/2<(e.rootBounds?.height||viewHeight())/2
+          appear(el,0,fromAbove?-1:1)
+        }
+        continue
+      }
       if(!e.isIntersecting){
         // Leave the painted image intact beyond Safari's visible top edge.
         if(atlas)outside.add(el)
@@ -559,10 +573,14 @@ function entrance(root,nodes,hero=null){
       const direction=e.boundingClientRect?.top<(e.rootBounds?.top||0)?-1:1
       appear(el,Math.min(rank++,3)*68,direction,replay)
     }
-  },{root:atlas&&root===stage?null:root,rootMargin:atlas?'0px':'72px 0px',threshold:0}):null
+  },{root:atlas&&root===stage?null:root,rootMargin:atlas?'0px':'72px 0px',threshold:titles?[0,titleThreshold]:0}):null
   let rank=0
   for(const el of nodes){
     if(atlas)observer?.observe(el)
+    if(titles&&observer&&el.classList.contains('seam')){
+      el.setAttribute('data-wait','')
+      continue
+    }
     if(hero&&el.contains(hero))continue
     const r=el.getBoundingClientRect()
     const onScreen=r.top<visibleHeight&&r.bottom>0
@@ -894,7 +912,13 @@ function readScroll(){
   if(large.open||sheet.open||picker.open||!scrolling())return
   const delta=scroller.scrollTop-lastScrollTop
   if(Math.abs(delta)>5||scroller.scrollTop<24){
-    site.classList.toggle('away',scroller.scrollTop>70&&delta>0&&autoHide())
+    const away=scroller.scrollTop>70&&delta>0&&autoHide()
+    if(scroller!==stage&&away&&!site.classList.contains('away')){
+      // Release the bar into the document where the downward gesture began.
+      // A translated fixed layer can still make Safari extend a solid tint.
+      site.querySelector('header').style.setProperty('--release-y',Math.max(0,lastScrollTop)+'px')
+    }
+    site.classList.toggle('away',away)
     lastScrollTop=scroller.scrollTop
   }
   if(inFlow()){
