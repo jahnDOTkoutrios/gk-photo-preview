@@ -830,6 +830,46 @@ html.atlas-scroll:has(dialog[open]){overflow:hidden}
 .atlas-scroll #site[data-layout=atlas][data-page=project] footer{display:none}
 .atlas-scroll #site[data-layout=atlas] .directory{display:none}
 .atlas-scroll #site[data-layout=atlas] .all-projects{padding-bottom:calc(14svh + env(safe-area-inset-bottom))}
+/* 11. Balance keeps Atlas's stagger and brings the print areas closer. */
+#site[data-edition="11"] .work:nth-of-type(n){--width:var(--print-width);--limit:54svh}
+@media(min-width:701px){
+ #site[data-edition="11"] .work:nth-of-type(6n+1){grid-column:5/34}
+ #site[data-edition="11"] .work:nth-of-type(6n+2){grid-column:38/65}
+ #site[data-edition="11"] .work:nth-of-type(6n+3){grid-column:70/96}
+ #site[data-edition="11"] .work:nth-of-type(6n+4){grid-column:6/32}
+ #site[data-edition="11"] .work:nth-of-type(6n+5){grid-column:37/64}
+ #site[data-edition="11"] .work:nth-of-type(6n){grid-column:68/97}
+}
+@media(max-width:700px){
+ #site[data-edition="11"] .work:nth-of-type(4n+1){grid-column:5/50}
+ #site[data-edition="11"] .work:nth-of-type(4n+2){grid-column:55/97}
+ #site[data-edition="11"] .work:nth-of-type(4n+3){grid-column:5/47}
+ #site[data-edition="11"] .work:nth-of-type(4n){grid-column:52/97}
+}
+
+/* 12. Compact keeps the whole frame and limits portrait row heights. */
+#site[data-navigation=folio] + #sheet.prints.compact{--sheet-start:clamp(86px,11svh,148px)}
+#sheet.prints.compact .project-grid{
+ grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(46px,6.5svh,92px) 2.4vw
+}
+#sheet.prints.compact .project{justify-self:center;width:var(--print-width)}
+#sheet.prints.compact .panel-foot{margin-top:clamp(62px,8svh,120px)}
+@media(max-width:1000px){
+ #sheet.prints.compact .project-grid{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:3vw}
+}
+@media(max-width:700px){
+ #sheet.prints.compact .project-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 3.5vw}
+}
+@media(max-width:520px){
+ #sheet.prints.compact .project-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 4vw}
+}
+.mini.balance{gap:6%}
+.mini.balance img{width:26%;height:44%}
+.mini.balance img:first-child{transform:translateY(-32%)}
+.mini.balance img:nth-child(2){transform:translateY(32%)}
+.mini.compact{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,36%);gap:6% 4%;padding:5%;align-content:center}
+.mini.compact img{width:100%;max-width:100%;height:100%;min-height:0}
+
 .mini.atlas img{position:absolute;height:58%;width:49%;top:13%;left:6%}
 .mini.atlas img+img{top:41%;left:60%;height:38%;width:31%}
 @media(min-width:660px){

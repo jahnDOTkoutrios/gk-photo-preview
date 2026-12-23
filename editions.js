@@ -9,5 +9,7 @@ window.editions = [
   {id:'07',name:'Folio',layout:'folio',navigation:'folio',index:'prints',continuous:true},
   {id:'08',name:'Contact',layout:'contact',navigation:'folio',index:'prints'},
   {id:'09',name:'Stream',layout:'stream',navigation:'folio',index:'prints'},
-  {id:'10',name:'Atlas',layout:'atlas',navigation:'folio',index:'prints',continuous:true}
+  {id:'10',name:'Atlas',layout:'atlas',navigation:'folio',index:'prints',continuous:true},
+  {id:'11',name:'Balance',layout:'atlas',navigation:'folio',index:'prints',continuous:true,balanced:true},
+  {id:'12',name:'Compact',layout:'atlas',navigation:'folio',index:'prints',continuous:true,compact:true}
 ];

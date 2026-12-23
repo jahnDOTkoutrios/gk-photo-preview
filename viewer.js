@@ -171,8 +171,8 @@ function stateFromURL() {
   const n=project.images.findIndex(img=>img.id===key)
   position=n<0 ? Math.max(0,byCover(project)) : n
 }
-function setURL(push=false) {
-  const path=overview?'#'+edition.id:'#'+[edition.id,project.id,current().id].join('/')
+function setURL(push=false,index=false) {
+  const path=overview?'#'+edition.id+(index?'/index':''):'#'+[edition.id,project.id,current().id].join('/')
   if($('.draft-badge'))$('.draft-badge').hash=project.id
   const target=hosted?(overview?homePath:routeFor(project))+path:path
   if(location.hash!==path||hosted&&new URL(target,location.href).href!==location.href){
@@ -388,7 +388,7 @@ function center(node, smooth=false){
 }
 function remember(){
   if(!stage.querySelector('.overview'))return
-  bookmarks.set(site.dataset.layout,{y:scroller.scrollTop,width:stage.clientWidth,height:viewHeight()})
+  bookmarks.set(site.dataset.edition,{y:scroller.scrollTop,width:stage.clientWidth,height:viewHeight()})
 }
 function returnHome(){
   if(!spreads())return
@@ -418,8 +418,16 @@ function workLink(p, index){
   if(photo.height>photo.width)link.classList.add('portrait')
   const image=picture(photo,photo.alt||p.title,false,index>=4)
   if(edition.layout==='atlas'){
-    const size=[37,16,23,22,18,37][index%6]
-    image.sizes='(max-width: 700px) '+[51,32,35,48][index%4]+'vw, '+size+'vw'
+    if(edition.balanced){
+      // Similar print area across orientations, capped by the spread columns.
+      const scale=Math.min(1,Math.sqrt(photo.width/photo.height/1.5))
+      link.style.setProperty('--print-width',(100*scale)+'%')
+      image.sizes='(max-width: 700px) '+Math.ceil(45*scale)+'vw, '+Math.ceil(29*scale)+'vw'
+      link.dataset.depth=index%6===0||index%6===5?'near':'far'
+    }else{
+      const size=[37,16,23,22,18,37][index%6]
+      image.sizes='(max-width: 700px) '+[51,32,35,48][index%4]+'vw, '+size+'vw'
+    }
   }
   if(index===0)image.fetchPriority='high'
   const caption=make('span','work-caption')
@@ -889,7 +897,7 @@ function spread(){
   scroller.scrollTop=0
   const selected=overview?page.querySelector('.work[data-slug="'+project.id+'"]'):printNode(position)
   if(overview){
-    const mark=bookmarks.get(edition.layout)
+    const mark=bookmarks.get(edition.id)
     if(mark&&mark.width===stage.clientWidth&&(scroller!==stage||mark.height===viewHeight()))scroller.scrollTop=mark.y
     else if(last?.matches('.story,.chapters')||edition.layout==='stream')center(selected)
     // Position covers before measuring the returning photograph in carry().
@@ -943,7 +951,8 @@ function positionCovers(){
     const h=work.offsetHeight
     const distance=middle-work.offsetTop-h/2
     const progress=Math.max(-1,Math.min(1,2*distance/(height+h||1)))
-    const depth=work.offsetWidth<width*(width<=700 ? .42 : .3)?1:.35
+    const small=edition.balanced?work.dataset.depth==='far':work.offsetWidth<width*(width<=700 ? .42 : .3)
+    const depth=small?1:.35
     const shift='0px '+Number((progress*limit*depth).toFixed(2))+'px'
     if(work.style.translate!==shift)updates.push([work,shift])
   }
@@ -1015,6 +1024,7 @@ function render(direction=0,rebuild=false) {
   stage.setAttribute('aria-label',overview?'Projects':'Photographs')
   site.dataset.navigation=edition.navigation
   site.dataset.layout=edition.layout
+  site.dataset.edition=edition.id
   chooseScrollRoot()
   if(rebuild||previous!==project)navigation()
   if(!spreads()&&!sheet.open&&stage.firstElementChild?.matches('.sequence,.salon')&&
@@ -1181,6 +1191,7 @@ function showSheet(kind){
   sheetObserver?.disconnect()
   const listing=edition.index==='list', prints=edition.index==='prints'&&kind==='index'
   sheet.classList.toggle('prints',prints)
+  sheet.classList.toggle('compact',prints&&!!edition.compact)
   sheet.classList.remove('away')
   sheetY=0
   const atlasIndex=prints&&edition.layout==='atlas'
@@ -1204,7 +1215,12 @@ function showSheet(kind){
       const cover=make('span','cover')
       const photo=p.images[Math.max(0,byCover(p))]
       cover.style.setProperty('--ratio',photo.width/photo.height)
-      cover.append(picture(photo,'',!listing&&!prints,prints&&i>7))
+      const image=picture(photo,'',!listing&&!prints,prints&&i>7)
+      if(prints&&edition.compact){
+        image.sizes='(max-width: 520px) 45vw, (max-width: 700px) 30vw, (max-width: 1000px) 23vw, 18vw'
+        b.style.setProperty('--print-width',Math.min(100,100*photo.width/photo.height)+'%')
+      }
+      cover.append(image)
       const tag=make('span','label',p.title);tag.append(make('small','',p.images.length))
       if(prints)b.append(coverGroup(cover,tag))
       else b.append(cover,tag)
@@ -1228,27 +1244,37 @@ function showSheet(kind){
   foot.append(button('link','Designs',showPicker,true))
   panel.append(foot)
   if(!sheet.open)openDialog(sheet)
+  if(atlasIndex&&overview&&(edition.compact||location.hash.endsWith('/index')))setURL(false,true)
   sheet.scrollTop=0
   if(prints)sheetObserver=entrance(sheet,panel.querySelectorAll('.project'))
 }
-sheet.addEventListener('close',()=>sheetObserver?.disconnect())
+sheet.addEventListener('close',()=>{
+  if(sheet.open)return
+  sheetObserver?.disconnect()
+  if(overview&&location.hash==='#'+edition.id+'/index')setURL()
+})
 function showPicker(){
   if(picker.open){closeDialog(picker);return}
   if(large.open){releasePrint();large.close();wall.replaceChildren();render(0,previous!==project)}
-  if(sheet.open)sheet.close()
+  const fromIndex=sheet.open&&sheet.classList.contains('prints')&&edition.layout==='atlas'
+  if(sheet.open&&!fromIndex)sheet.close()
   const versions=$('#versions')
   versions.replaceChildren()
   editions.forEach(ed=>{
     const b=button('edition',ed.id+' '+ed.name,()=>{
       const same=edition===ed
+      if(fromIndex&&!same)sheet.close()
       edition=ed
       if(!spreads())overview=false
       try{localStorage.setItem('gk-edition',ed.id)}catch{}
       if(!same){setURL(true);render(0,true)}
+      const compareIndex=overview&&(ed.compact||(fromIndex&&ed.id==='10'))
+      if(compareIndex&&!sheet.open)showSheet('index')
       closeDialog(picker)
     })
     b.setAttribute('aria-current',String(ed===edition))
-    const mini=make('span','mini '+({pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed',folio:'book',contact:'sheets',stream:'river',atlas:'atlas'}[ed.layout]||''))
+    const tiles={pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed',folio:'book',contact:'sheets',stream:'river',atlas:'atlas'}
+    const mini=make('span','mini '+(ed.balanced?'balance':ed.compact?'compact':tiles[ed.layout]||''))
     const start=position-position%2
     const previews={
       single:[current()],pairs:project.images.slice(start,start+2),
@@ -1258,7 +1284,10 @@ function showPicker(){
       contact:projects.slice(0,8).map(p=>p.images[coverIndex(p)]),
       stream:[current(),adjacent(1)],atlas:[projects[0],projects[4]||projects[0]].map(p=>p.images[coverIndex(p)])
     }
-    for(const photo of previews[ed.layout]||previews.single)mini.append(picture(photo,'',true))
+    const sample=ed.balanced||ed.compact
+      ? projects.slice(0,ed.balanced?3:10).map(p=>p.images[coverIndex(p)])
+      : previews[ed.layout]||previews.single
+    for(const photo of sample)mini.append(picture(photo,'',true))
     b.append(mini,make('b','',ed.id),document.createTextNode(ed.name))
     versions.append(b)
   })
@@ -1347,8 +1376,15 @@ for(const surface of [stage,wall]){
 window.addEventListener('hashchange',()=>{
   releasePrint()
   for(const d of [picker,sheet,large])if(d.open)d.close()
-  stateFromURL();render(0,true);setURL()
+  openRoute()
 })
+function openRoute(){
+  stateFromURL()
+  const index=overview&&edition.layout==='atlas'&&location.hash==='#'+edition.id+'/index'
+  render(0,true)
+  if(index)showSheet('index')
+  else setURL()
+}
 function begin(){
   // Keep stable links and the original catalogue data in Studio. Apply the
   // same naming rule to future projects, old exports and embedded previews.
@@ -1358,9 +1394,7 @@ function begin(){
       .replace(/^[\u2013\u2014,\s-]+|[\u2013\u2014,\s-]+$/g,'')
     p.title=name==='Etzel/Hirzel Winter'?'Winter':name||p.title
   }
-  stateFromURL()
-  render(0,true)
-  setURL()
+  openRoute()
   site.removeAttribute('data-loading')
 }
 if(window.parent!==window&&new URLSearchParams(location.search).has('studio-preview')){
