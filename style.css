@@ -723,39 +723,44 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
  margin-left:-1em;padding-left:1em;width:calc(var(--directory-width) + 1em);
  font-size:var(--ui-size);max-height:65svh;overflow:auto;scrollbar-width:none;
 }
+/* Keep the hit area stationary while each row makes room for its own dot. */
 .directory button{
- position:relative;display:block;text-align:left;line-height:1.15;padding:.24em 0;max-width:calc(100% - .9em);overflow-wrap:anywhere;text-wrap:balance;flex:none;
- color:#888;transition:color .32s,translate .46s var(--ease)
+ position:relative;display:block;text-align:left;line-height:1.15;padding:.24em .9em .24em 0;max-width:100%;overflow-wrap:anywhere;text-wrap:balance;flex:none;
+ color:#888;transition:color .7s .07s cubic-bezier(.3,0,.22,1);
+ --indent:0px;--dot:0
 }
-.directory button[aria-current=true]{color:#101010;translate:.86em 0}
-/* Ink lingers briefly behind the pointer. Only the current series has a dot. */
+.directory button[aria-current=true]{
+ color:#101010;transition:color .32s;--indent:.86em;--dot:1
+}
 @media(hover:hover) and (pointer:fine){
- .directory button:not([aria-current=true]){
-   transition:color .7s .07s cubic-bezier(.3,0,.22,1),translate .62s var(--ease)
+ .directory:has(button:hover) button[aria-current=true]:not(:hover){
+   color:#888;transition:color .32s;--indent:0px;--dot:0
  }
- .directory button:not([aria-current=true]):hover{
-   color:#101010;translate:3px 0;transition:color 0s,translate .16s var(--ease)
+ .directory button:hover{
+   color:#101010;transition:color 0s;--indent:.86em;--dot:1
  }
 }
 .directory button:focus-visible{color:#101010}
-/* The labels move independently of the dot. Hidden rows let pointer events
-   pass through, except for a forgiving target centred on the current dot. */
+/* Horizontal hover motion is independent of the staggered vertical reveal. */
 .directory button span{
- display:block;transition:opacity .3s ease-out var(--enter),translate .42s var(--ease) var(--enter)
+ display:block;transform:translateX(var(--indent));
+ transition:transform .36s var(--ease),opacity .3s ease-out var(--enter),translate .42s var(--ease) var(--enter)
 }
 .directory.quiet:not(:hover,:has(button:focus-visible)){pointer-events:none}
 .directory.quiet:not(:hover,:has(button:focus-visible)) button span{
- opacity:0;translate:0 -7px;transition:opacity .22s ease-in var(--exit),translate .32s var(--ease) var(--exit)
+ opacity:0;translate:0 -7px;transition:transform .36s var(--ease),opacity .22s ease-in var(--exit),translate .32s var(--ease) var(--exit)
 }
 .directory button[aria-current=true]:after{
- content:"";position:absolute;left:calc(-.84em + 2px - 14px);top:50%;
- width:28px;height:28px;translate:0 -50%;pointer-events:auto
+ content:"";position:absolute;left:calc(.02em + 2px - 14px);top:50%;
+ width:28px;height:min(100%,28px);translate:0 -50%;pointer-events:auto
 }
 .directory button:before{
- content:"";height:4px;width:4px;background:currentColor;border-radius:50%;
- position:absolute;left:-.84em;top:calc(50% - 2px);opacity:0;pointer-events:none;transition:opacity .2s ease-out
+ content:"";height:4px;width:4px;background:#101010;border-radius:50%;
+ position:absolute;left:-.84em;top:calc(50% - 2px);pointer-events:none;
+ transform:translateX(var(--indent));opacity:var(--dot);
+ transition:transform .36s var(--ease),opacity .18s ease-out
 }
-.directory button[aria-current=true]:before{opacity:1;transition:opacity .36s ease-out}
+.directory button[aria-current=true]:before{transition-duration:.36s,.28s}
 @media(prefers-reduced-motion:reduce){
  .directory button:before,.directory button[aria-current=true]:before{transition:none}
 }
