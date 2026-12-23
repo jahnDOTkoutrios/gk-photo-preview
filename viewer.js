@@ -387,8 +387,14 @@ function showPicker(){
     })
     b.setAttribute('aria-current',String(ed===edition))
     const mini=make('span','mini '+({pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed'}[ed.layout]||''))
-    const offsets={single:[0],pairs:[0,1],sequence:[0,1],reel:[-1,0,1],salon:[0,1,2,3],cover:[0]}
-    for(const offset of offsets[ed.layout])mini.append(picture(project.images[wrap(position+offset,project.images.length)],'',true))
+    const start=position-position%2
+    const previews={
+      single:[current()],pairs:project.images.slice(start,start+2),
+      sequence:[current(),adjacent(1)],reel:[adjacent(-1),current(),adjacent(1)],
+      salon:Array.from({length:4},(_,i)=>project.images[wrap(position+i,project.images.length)]),
+      cover:[current()]
+    }
+    for(const photo of previews[ed.layout]||previews.single)mini.append(picture(photo,'',true))
     b.append(mini,make('b','',ed.id),document.createTextNode(ed.name))
     versions.append(b)
   })

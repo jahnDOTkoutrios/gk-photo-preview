@@ -223,7 +223,7 @@ dialog::backdrop{background:transparent}
 [data-layout=cover] :is(header,footer) :is(button,a,#strip){pointer-events:auto}
 [data-layout=cover] footer{inset:auto 0 0;padding-bottom:calc(var(--margin) - 10px + env(safe-area-inset-bottom))}
 [data-layout=cover] #stage{position:absolute;inset:0}
-[data-layout=cover] #stage:after{position:absolute;content:"";inset:0;pointer-events:none;background:linear-gradient(180deg,#0006,transparent 28%,transparent 74%,#0006);z-index:1}
+[data-layout=cover] #stage:after{position:absolute;content:"";inset:0;pointer-events:none;background:linear-gradient(180deg,#0007,transparent 28%,transparent 74%,#0008);z-index:1}
 .full-cover{background:#101010}
 .full-cover .plate img{width:100%;height:100%;max-height:none;object-fit:cover}
 .full-cover .edge{width:35%}
@@ -231,13 +231,19 @@ dialog::backdrop{background:transparent}
 [data-layout=cover] #title{font-size:clamp(1.12rem,1.8vw,2.25rem);letter-spacing:-.015em}
 [data-navigation=line] #strip{width:30vw;max-width:440px;gap:4px}
 [data-navigation=line] .tick{flex:1}
-[data-navigation=line] .tick:before{width:100%;height:2px;opacity:.38}
+[data-navigation=line] .tick:before{width:100%;height:2px;opacity:.45;box-shadow:0 1px 3px #0004}
 [data-navigation=line] .tick[aria-current=true]:before,[data-navigation=line] .tick:hover:before{opacity:1;height:2px}
 @media(min-aspect-ratio:1/1){
- .full-cover.upright .plate img{object-fit:contain}
+ .full-cover.upright .plate img{object-fit:contain;object-position:72% center}
+ .full-cover[data-photo=wp-1465] .plate img{object-position:center 12%}
+}
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:5/4){
+ .full-cover.upright .plate img{object-position:90% center}
 }
 @media(max-aspect-ratio:1/1){
  .full-cover[data-photo=wp-1465] .plate img{object-position:18% center}
+ /* The bird reaches the very top of the frame. Leave room for the masthead. */
+ .full-cover[data-photo=wp-1477] .plate img{object-fit:contain;max-height:76%;object-position:center}
  .full-cover[data-photo=wp-1544] .plate img{object-position:45% center}
 }
 @media(max-aspect-ratio:1/1) and (min-width:681px){
@@ -264,8 +270,8 @@ dialog::backdrop{background:transparent}
 #versions{gap:20px 12px}
 .mini{height:auto;aspect-ratio:1.55}
 .mini.track img{position:absolute;left:50%;transform:translateX(-50%);width:67%;height:80%}
-.mini.track img:first-child{left:-16%;height:55%;object-fit:cover}
-.mini.track img:last-child{left:116%;height:55%;object-fit:cover}
+.mini.track img:first-child{left:-23%;height:55%;object-fit:cover}
+.mini.track img:last-child{left:123%;height:55%;object-fit:cover}
 .mini.prints img{position:absolute;max-width:44%;height:40%;left:6%;top:12%}
 .mini.prints img:nth-child(2){left:63%;top:6%;height:37%;max-width:28%}
 .mini.prints img:nth-child(3){left:20%;top:60%;height:31%;max-width:30%}
