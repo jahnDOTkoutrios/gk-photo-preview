@@ -40,6 +40,29 @@ const inFlow=()=>continuous()&&!overview
 const scrolling = () => spreads() || edition.layout==='sequence'
 const coverIndex = p => Math.max(0,byCover(p))
 let overview=false, reveal, lastScrollTop=0, openedFrom
+// Safari retracts its toolbars when the document owns the pan gesture.
+const phone=matchMedia('(max-width:700px), (pointer:coarse) and (max-height:510px)')
+let scroller=stage
+const viewHeight=()=>scroller===stage?stage.clientHeight:innerHeight
+const viewTop=()=>scroller===stage?stage.getBoundingClientRect().top:0
+function chooseScrollRoot(){
+  const native=edition.layout==='atlas'&&phone.matches
+  document.documentElement.classList.toggle('atlas-scroll',native)
+  scroller=native?(document.scrollingElement||document.documentElement):stage
+}
+phone.addEventListener?.('change',()=>{
+  if(edition?.layout!=='atlas')return
+  const y=scroller.scrollTop
+  chooseScrollRoot()
+  if(overview){
+    scroller.scrollTop=y
+    positionCovers()
+  }else{
+    measureFlow()
+    alignPrint(printNode(position))
+  }
+  lastScrollTop=scroller.scrollTop
+})
 const bookmarks=new Map()
 const chapterNodes=new Map()
 const projectMap=new Map(projects.map(p=>[p.id,p]))
@@ -275,7 +298,7 @@ function salon() {
     el.append(print)
   })
   stage.replaceChildren(el)
-  stage.scrollTop=0
+  scroller.scrollTop=0
   if(position)el.children[position].scrollIntoView({block:'nearest',behavior:'instant'})
   if(!reduce.matches) [...el.children].forEach((item,i)=>item.animate?.(
     [{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'translateY(0)'}],
@@ -356,18 +379,18 @@ function folioOrder(){
 function center(node, smooth=false){
   if(!node)return
   const bounds=node.getBoundingClientRect()
-  const top=stage.scrollTop+bounds.top-stage.getBoundingClientRect().top+(bounds.height-stage.clientHeight)/2
-  if(smooth&&!reduce.matches)stage.scrollTo({top,behavior:'smooth'})
-  else stage.scrollTop=top
+  const top=scroller.scrollTop+bounds.top-viewTop()+(bounds.height-viewHeight())/2
+  if(smooth&&!reduce.matches)scroller.scrollTo({top,behavior:'smooth'})
+  else scroller.scrollTop=top
 }
 function remember(){
   if(!stage.querySelector('.overview'))return
-  bookmarks.set(site.dataset.layout,{y:stage.scrollTop,width:stage.clientWidth,height:stage.clientHeight})
+  bookmarks.set(site.dataset.layout,{y:scroller.scrollTop,width:stage.clientWidth,height:viewHeight()})
 }
 function returnHome(){
   if(!spreads())return
   if(overview){
-    stage.scrollTo({top:0,behavior:reduce.matches?'instant':'smooth'})
+    scroller.scrollTo({top:0,behavior:reduce.matches?'instant':'smooth'})
     return
   }
   overview=true
@@ -461,7 +484,7 @@ function fadeNeighbours(last,origin){
 // measured frame steady for deep links, keyboard navigation and scroll tracking.
 function entrance(root,nodes,hero=null){
   if(reduce.matches)return
-  const visibleHeight=root.clientHeight||innerHeight
+  const visibleHeight=(root===stage?viewHeight():root.clientHeight)||innerHeight
   const atlas=root===stage&&edition.layout==='atlas'
   const appear=(el,delay,direction=0)=>{
     const image=el.querySelector('img')
@@ -470,7 +493,7 @@ function entrance(root,nodes,hero=null){
       el.removeAttribute('data-wait')
       if(reduce.matches)return
       const entering=atlas&&direction&&image
-      const distance=entering?direction*Math.min(110,Math.max(48,root.clientHeight*.105)):42
+      const distance=entering?direction*Math.min(110,Math.max(48,viewHeight()*.105)):42
       const eased={duration:entering?1050:950,delay,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'}
       ;(image||el).animate?.([
         {opacity:entering ? .18 : 0,transform:'translate3d(0,'+distance+'px,0)'},
@@ -494,7 +517,7 @@ function entrance(root,nodes,hero=null){
       const direction=e.boundingClientRect?.top<0?-1:1
       appear(e.target,Math.min(rank++,3)*68,direction)
     }
-  },{root,rootMargin:atlas?'0px':'72px 0px',threshold:0}):null
+  },{root:atlas?null:root,rootMargin:atlas?'0px':'72px 0px',threshold:0}):null
   let rank=0
   for(const el of nodes){
     if(hero&&el===hero.parentElement){
@@ -528,6 +551,7 @@ function finishDestination(){
   readScroll()
 }
 stage.addEventListener('scrollend',finishDestination)
+window.addEventListener('scrollend',()=>{if(scroller!==stage)finishDestination()})
 for(const event of ['wheel','pointerdown','touchstart']){
   stage.addEventListener(event,cancelDestination,{passive:true})
 }
@@ -537,18 +561,18 @@ function alignPrint(node,smooth=false){
   const rect=node.getBoundingClientRect()
   const first=node.dataset.index==='0'
   const padding=first?parseFloat(getComputedStyle(node.parentElement).paddingTop)||0:0
-  const offset=Math.max(padding,(stage.clientHeight-rect.height)/2)
-  const top=Math.max(0,stage.scrollTop+rect.top-stage.getBoundingClientRect().top-offset)
-  if(smooth&&!reduce.matches&&Math.abs(stage.scrollTop-top)>1){
+  const offset=Math.max(padding,(viewHeight()-rect.height)/2)
+  const top=Math.max(0,scroller.scrollTop+rect.top-viewTop()-offset)
+  if(smooth&&!reduce.matches&&Math.abs(scroller.scrollTop-top)>1){
     destination=node
     // scrollend isn't available in all browsers.
     destinationTimer=setTimeout(finishDestination,1100)
-    stage.scrollTo({top,behavior:'smooth'})
-  }else stage.scrollTop=top
+    scroller.scrollTo({top,behavior:'smooth'})
+  }else scroller.scrollTop=top
 }
 function measureFlow(){
   if(!inFlow())return
-  const y=stage.scrollTop-stage.getBoundingClientRect().top
+  const y=scroller.scrollTop-viewTop()
   measurements=[]
   for(const [slug,chapter] of chapterNodes){
     for(const el of chapter.querySelectorAll('.plate')){
@@ -559,14 +583,14 @@ function measureFlow(){
 }
 function locatePrint(){
   if(destination||!measurements.length)return
-  const y=stage.scrollTop+stage.clientHeight/2
+  const y=scroller.scrollTop+viewHeight()/2
   let low=0,high=measurements.length-1
   while(low<high){
     const n=(low+high)>>1
     if(y>(measurements[n].mid+measurements[n+1].mid)/2)low=n+1
     else high=n
   }
-  const frame=measurements[stage.scrollTop<6?0:low]
+  const frame=measurements[scroller.scrollTop<6?0:low]
   if(frame.p===project&&frame.i===position)return
   previous=project=frame.p
   position=frame.i
@@ -605,7 +629,7 @@ async function visitAtlas(item){
   if(image.decode)await decode(image)
   if(requestedPrint!==image||!image.isConnected||!inFlow()||large.open||sheet.open||picker.open)return
   requestedPrint=null
-  const far=Math.abs(node.getBoundingClientRect().top)>stage.clientHeight*1.6
+  const far=Math.abs(node.getBoundingClientRect().top)>viewHeight()*1.6
   node.removeAttribute('data-wait')
   previous=project=item
   position=i
@@ -653,12 +677,12 @@ function continuousPage(){
 function watchFlow(){
   measureFlow()
   if(!window.ResizeObserver)return
-  let width=stage.clientWidth,height=stage.clientHeight
+  let width=stage.clientWidth,height=viewHeight()
   geometry=new ResizeObserver(()=>{
     if(!inFlow())return
-    const rotated=width!==stage.clientWidth||Math.abs(height-stage.clientHeight)>140
+    const rotated=width!==stage.clientWidth||Math.abs(height-viewHeight())>140
     width=stage.clientWidth
-    height=stage.clientHeight
+    height=viewHeight()
     measureFlow()
     if(rotated&&!large.open)alignPrint(printNode(position))
   })
@@ -737,15 +761,15 @@ function spread(){
   chapterNodes.clear()
   const page=overview?overviewPage():continuous()?continuousPage():storyPage()
   stage.replaceChildren(page)
-  stage.scrollTop=0
+  scroller.scrollTop=0
   const selected=overview?page.querySelector('.work[data-slug="'+project.id+'"]'):printNode(position)
   if(overview){
     const mark=bookmarks.get(edition.layout)
-    if(mark&&mark.width===stage.clientWidth&&mark.height===stage.clientHeight)stage.scrollTop=mark.y
+    if(mark&&mark.width===stage.clientWidth&&(scroller!==stage||mark.height===viewHeight()))scroller.scrollTop=mark.y
     else if(last?.matches('.story,.chapters')||edition.layout==='stream')center(selected)
     // Position covers before measuring the returning photograph in carry().
     positionCovers()
-    if(edition.layout==='stream'&&stage.scrollTop===0)project=projects[0]
+    if(edition.layout==='stream'&&scroller.scrollTop===0)project=projects[0]
     if(last?.matches('.story,.chapters'))selected?.focus({preventScroll:true})
   }else{
     if(inFlow()){
@@ -757,8 +781,8 @@ function spread(){
     if(last)stage.focus({preventScroll:true})
   }
   enterPage(page,source,selected?.querySelector('img'))
-  lastScrollTop=stage.scrollTop
-  site.classList.toggle('away',overview&&stage.scrollTop>70&&autoHide())
+  lastScrollTop=scroller.scrollTop
+  site.classList.toggle('away',overview&&scroller.scrollTop>70&&autoHide())
 }
 function sequence() {
   const run=make('section','sequence')
@@ -766,7 +790,7 @@ function sequence() {
   const next=projects[wrap(projects.indexOf(project)+1,projects.length)]
   run.append(button('next-project link',next.title,()=>select(next,0,1,true),true))
   stage.replaceChildren(run)
-  stage.scrollTop=0
+  scroller.scrollTop=0
   const node=run.children[position]
   if(position)center(node)
   enterPage(run)
@@ -776,8 +800,8 @@ const autoHide=()=>edition.layout==='atlas'||(!inFlow()&&(edition.layout!=='stre
 // translation. The caption and hit area stay attached to the full photograph.
 function positionCovers(){
   if(!overview||edition.layout!=='atlas')return
-  const height=stage.clientHeight, width=stage.clientWidth
-  const middle=stage.scrollTop+height/2
+  const height=viewHeight(), width=stage.clientWidth
+  const middle=scroller.scrollTop+height/2
   const limit=Math.min(36,height*.045,width*.04)
   const updates=[]
   for(const work of stage.querySelectorAll('.overview .work')){
@@ -800,10 +824,10 @@ reduce.addEventListener?.('change',positionCovers)
 function readScroll(){
   scrollFrame=0
   if(large.open||sheet.open||picker.open||!scrolling())return
-  const delta=stage.scrollTop-lastScrollTop
-  if(Math.abs(delta)>5||stage.scrollTop<24){
-    site.classList.toggle('away',stage.scrollTop>70&&delta>0&&autoHide())
-    lastScrollTop=stage.scrollTop
+  const delta=scroller.scrollTop-lastScrollTop
+  if(Math.abs(delta)>5||scroller.scrollTop<24){
+    site.classList.toggle('away',scroller.scrollTop>70&&delta>0&&autoHide())
+    lastScrollTop=scroller.scrollTop
   }
   if(inFlow()){
     locatePrint()
@@ -811,11 +835,11 @@ function readScroll(){
   }
   // A contact sheet has no single current frame until a picture is chosen.
   if(edition.layout==='contact')return
-  const mid=stage.getBoundingClientRect().top+stage.clientHeight/2
+  const mid=viewTop()+viewHeight()/2
   let nearest,best=Infinity
   for(const el of stage.querySelectorAll(overview?'.work':'.plate')){
     const rect=el.getBoundingClientRect()
-    const distance=stage.scrollTop<8?0:Math.abs(rect.top+rect.height/2-mid)
+    const distance=scroller.scrollTop<8?0:Math.abs(rect.top+rect.height/2-mid)
     if(distance<best){best=distance;nearest=el}
   }
   positionCovers()
@@ -828,9 +852,11 @@ function readScroll(){
     if(index!==position){position=index;announce();setURL()}
   }
 }
-stage.addEventListener('scroll',()=>{
+function queueScroll(){
   if(scrolling()&&!scrollFrame)scrollFrame=requestAnimationFrame(readScroll)
-},{passive:true})
+}
+stage.addEventListener('scroll',()=>{if(scroller===stage)queueScroll()},{passive:true})
+window.addEventListener('scroll',()=>{if(scroller!==stage)queueScroll()},{passive:true})
 stage.addEventListener('pointermove',e=>{
   if(scrolling()&&e.pointerType==='mouse'&&e.clientY<45)site.classList.remove('away')
 },{passive:true})
@@ -850,6 +876,7 @@ function render(direction=0,rebuild=false) {
   stage.setAttribute('aria-label',overview?'Projects':'Photographs')
   site.dataset.navigation=edition.navigation
   site.dataset.layout=edition.layout
+  chooseScrollRoot()
   if(rebuild||previous!==project)navigation()
   if(!spreads()&&!sheet.open&&stage.firstElementChild?.matches('.sequence,.salon')&&
      (previous!==project||rebuild))fadeNeighbours(stage.firstElementChild)
@@ -862,12 +889,12 @@ function render(direction=0,rebuild=false) {
   }
   else{
     if(stage.querySelector('.sequence,.salon,.overview,.story,.chapters'))stage.replaceChildren()
-    stage.scrollTop=0
+    scroller.scrollTop=0
     exchange(stage,frame(),direction)
   }
   announce()
   previous=project
-  lastScrollTop=stage.scrollTop
+  lastScrollTop=scroller.scrollTop
   if(!spreads()&&!['sequence','salon','reel'].includes(edition.layout)&&!navigator.connection?.saveData) {
     for(const i of [-1,1])picture(adjacent(i))
   }

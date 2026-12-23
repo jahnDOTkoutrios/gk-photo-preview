@@ -744,11 +744,21 @@ body:has(#large[open]) #back{visibility:hidden}
  #site[data-layout=atlas] .story .plate:nth-child(n){--width:92vw;max-width:100%;margin:0 auto;--limit:72svh}
  #site[data-layout=atlas] .story .plate:nth-child(even){--width:83vw}
  #site[data-layout=atlas] .story .plate.portrait:nth-child(n){--width:84vw;margin:0 auto}
- #site[data-layout=atlas] .seam{padding:0;margin-top:14svh}
- #site[data-layout=atlas][data-page=project] footer{
-   bottom:calc(15px + env(safe-area-inset-bottom));background:transparent
- }
 }
+/* Keep the page in Safari's document scroll area right to the screen edges. */
+html.atlas-scroll,html.atlas-scroll body{height:auto;overflow:visible;overflow-anchor:none}
+html.atlas-scroll{overflow-x:clip}
+html.atlas-scroll:has(dialog[open]){overflow:hidden}
+.atlas-scroll #site[data-layout=atlas]{height:auto;min-height:100svh}
+.atlas-scroll #site[data-layout=atlas] #stage{height:auto;overflow:visible;overscroll-behavior:auto;touch-action:auto}
+.atlas-scroll #site[data-layout=atlas] header{position:fixed}
+.atlas-scroll #site[data-layout=atlas][data-page=project] footer{display:none}
+.atlas-scroll #site[data-layout=atlas] .directory{display:none}
+.atlas-scroll #site[data-layout=atlas] .seam{
+ visibility:visible;color:var(--ink);padding:0;margin-top:clamp(112px,26svh,280px)
+}
+.atlas-scroll #site[data-layout=atlas] .seam + .story{padding-top:clamp(112px,26svh,280px)}
+.atlas-scroll #site[data-layout=atlas] .all-projects{padding-bottom:calc(14svh + env(safe-area-inset-bottom))}
 .mini.atlas img{position:absolute;height:58%;width:49%;top:13%;left:6%}
 .mini.atlas img+img{top:41%;left:60%;height:38%;width:31%}
 @media(min-width:660px){
