@@ -475,7 +475,7 @@ function entrance(root,nodes,hero=null){
 }
 function enterPage(container,source,target){
   const moving=carry(source,target)
-  reveal=entrance(stage,container.querySelectorAll('.introduction,.work,.plate,.continue,.seam,.all-projects'),moving)
+  reveal=entrance(stage,container.querySelectorAll('.introduction,.work,.contact,.plate,.continue,.seam,.all-projects'),moving)
 }
 // Every project contributes its own sequence. Only nearby images are requested.
 // The title and thumbnail strip follow the print passing the middle of the window.
@@ -646,11 +646,13 @@ function overviewPage(){
   const order=folioOrder()
   const list=make('section','overview')
   if(edition.layout==='atlas'){
+    list.style.setProperty('--spreads',Math.ceil(order.length/3))
     const intro=make('div','introduction')
-    biography(intro)
+    intro.append(biography())
     list.append(intro)
   }
   order.forEach((p,i)=>list.append(workLink(p,i)))
+  if(edition.layout==='atlas')list.append(contactLinks())
   if(edition.layout==='stream'){
     list.style.setProperty('--first-ratio',list.firstElementChild.style.getPropertyValue('--ratio'))
     list.append(rail(order))
@@ -918,14 +920,17 @@ function closeLarge(){
   }
   else closeDialog(large,()=>{releasePrint();restore()})
 }
-function biography(parent){
+function biography(){
   const text=make('p','bio','George Koutrios ist ein Fotograf aus Zürich, der die Stadt, die Natur und die Menschen gerne fotografiert.')
   text.lang='de'
+  return text
+}
+function contactLinks(){
   const contacts=make('div','contact')
-  for(const [name,url] of [['Email','mailto:fashion@georgekoutrios.ch'],['Instagram','https://www.instagram.com/gk_fotografie_/'],['Impressum','https://georgekoutrios.photo/impressum/']]){
+  for(const [name,url] of [['Email','mailto:fashion@georgekoutrios.ch'],['Instagram','https://www.instagram.com/gk_fotografie_/']]){
     const a=make('a','link',name);a.href=url;a.rel='noopener';a.target='_blank';contacts.append(a)
   }
-  parent.append(text,contacts)
+  return contacts
 }
 let sheetObserver
 function showSheet(kind){
@@ -965,7 +970,7 @@ function showSheet(kind){
       }
     }
   }else{
-    biography(panel)
+    panel.append(biography(),contactLinks())
   }
   const foot=make('div','panel-foot')
   if(edition.layout!=='atlas')foot.append(button('link',kind==='index'?'Info':'Index',()=>showSheet(kind==='index'?'info':'index'),true))

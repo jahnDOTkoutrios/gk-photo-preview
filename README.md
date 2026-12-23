@@ -15,7 +15,7 @@ Press **D** or open **Index → Designs** to change layouts. Use the arrow keys 
 9. [Stream](https://jahndotkoutrios.github.io/gk-photo-preview/#09)
 10. [Atlas](https://jahndotkoutrios.github.io/gk-photo-preview/#10)
 
-The homepage opens in Atlas. The introduction and contact links sit above the project covers. Select a series and keep scrolling into the next one. On desktop the project list stays on the left and the lower corner shows your position. Close or Escape returns to the overview. Press D then 7 for Folio with thumbnail navigation.
+The homepage opens in Atlas. The introduction opens the page. Email and Instagram follow the last project. Select a series and keep scrolling into the next one. On desktop the project list stays on the left and the lower corner shows your position. Close or Escape returns to the overview. Press D then 7 for Folio with thumbnail navigation.
 
 Choose **Copy link** in Designs to share a specific layout and photograph.
 

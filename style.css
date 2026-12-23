@@ -653,8 +653,9 @@ dialog::backdrop{background:transparent}
 #site[data-layout=atlas]{--edge:2.25vw;--ui-size:var(--type)}
 #site[data-layout=atlas] .overview{
  display:grid;grid-template-columns:repeat(100,minmax(0,1fr));
- grid-template-rows:auto;grid-auto-rows:minmax(56svh,auto);gap:18svh 0;
- padding:clamp(102px,15svh,200px) 0 17svh;align-items:start
+ --spread-height:56svh;
+ grid-template-rows:auto repeat(var(--spreads),minmax(var(--spread-height),auto)) auto;gap:18svh 0;
+ padding:clamp(102px,15svh,200px) 0 calc(6svh + env(safe-area-inset-bottom));align-items:start
 }
 #site[data-layout=atlas] #info,#site[data-layout=atlas] #series{display:none}
 #site[data-layout=atlas][data-page=project] #index{grid-column:1;justify-self:start;margin:0}
@@ -666,11 +667,11 @@ dialog::backdrop{background:transparent}
 #site[data-layout=atlas] .controls{font-size:var(--type)}
 .introduction{
  grid-column:1/-1;text-align:center;justify-self:center;
- max-width:min(28em,88vw);font-size:var(--type);margin-bottom:-6svh
+ max-width:min(28em,88vw);font-size:var(--type);margin-bottom:12svh
 }
 .introduction .bio{font:inherit;letter-spacing:normal;line-height:1.32;margin:0;text-wrap:balance}
-.introduction .contact{margin:5px 0 0;gap:1.8em;justify-content:center}
-.introduction a{font-size:inherit}
+.overview > .contact{grid-column:1/-1;margin:0;gap:1.8em;justify-content:center;font-size:var(--type)}
+.overview > .contact a{font-size:inherit;display:flex;align-items:center;min-height:44px}
 #site[data-layout=atlas] .work:nth-of-type(n){
  --limit:55svh;--width:100%;margin:0;justify-self:center;max-width:100%
 }
@@ -715,12 +716,12 @@ dialog::backdrop{background:transparent}
 }
 @media(max-width:900px){
  #site[data-layout=atlas] .directory{width:18.5vw}
- .introduction{margin-bottom:1svh}
- #site[data-layout=atlas] .overview{grid-auto-rows:minmax(38svh,auto);row-gap:10svh}
+ .introduction{margin-bottom:14svh}
+ #site[data-layout=atlas] .overview{--spread-height:38svh;row-gap:10svh}
 }
 @media(max-width:700px){
  #site[data-layout=atlas]{--edge:17px}
- #site[data-layout=atlas] .overview{padding:13svh 0;row-gap:10svh;grid-auto-rows:auto}
+ #site[data-layout=atlas] .overview{padding-top:13svh;grid-template-rows:auto}
  #site[data-layout=atlas] .work:nth-of-type(n){grid-column:5/56;margin:0;--limit:46svh}
  #site[data-layout=atlas] .work:nth-of-type(even){grid-column:64/96;margin-top:9svh}
  #site[data-layout=atlas] .work:nth-of-type(4n+3){grid-column:7/42;margin-top:13svh}
