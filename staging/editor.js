@@ -133,7 +133,6 @@ function startSort(e,tile,items,from){
 function choose(p,id){
   selected=id
   choices($('#place'),p.images.length,p.images.findIndex(i=>i.id===selected))
-  $('#describe').title=p.images.find(i=>i.id===id)?.alt?'Alt-Text bearbeiten':'Alt-Text hinzufügen'
   $('#cover').disabled=p.cover===selected
   $('#cover').textContent=p.cover===selected?'Titelbild':'Als Titelbild'
   $('#remove').disabled=p.images.length===1
@@ -197,19 +196,6 @@ title.onblur=()=>{typing=false;if(project())title.value=project().title}
 title.onkeydown=e=>{if(e.key==='Enter')title.blur()}
 $('#position').onchange=e=>move(catalog.projects,catalog.projects.indexOf(project()),+e.target.value)
 $('#place').onchange=e=>move(project().images,project().images.findIndex(i=>i.id===selected),+e.target.value)
-$('#describe').onclick=()=>{
-  $('#alt').value=project().images.find(i=>i.id===selected).alt||''
-  $('#description').showModal()
-  $('#alt').focus()
-}
-$('#describe-form').onsubmit=e=>{
-  e.preventDefault()
-  const image=project().images.find(i=>i.id===selected),value=$('#alt').value.trim()
-  $('#description').close()
-  if((image.alt||'')===value)return
-  edit(()=>image.alt=value)
-  render()
-}
 $('#cover').onclick=()=>{edit(()=>project().cover=selected);render()}
 $('#remove').onclick=()=>{
   const p=project()
