@@ -719,7 +719,9 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
 #site[data-layout=atlas] .directory{
  position:fixed;top:50%;left:var(--edge);transform:translateY(-50%);z-index:3;
  display:flex;flex-direction:column;align-items:start;gap:0;
- width:var(--directory-width);font-size:var(--ui-size);max-height:65svh;overflow:auto;scrollbar-width:none;
+ /* Keep the dot's full travel inside the scroll area without moving the titles. */
+ margin-left:-1em;padding-left:1em;width:calc(var(--directory-width) + 1em);
+ font-size:var(--ui-size);max-height:65svh;overflow:auto;scrollbar-width:none;
 }
 .directory button{
  position:relative;display:block;text-align:left;line-height:1.15;padding:.24em 0;max-width:calc(100% - .9em);overflow-wrap:anywhere;text-wrap:balance;flex:none;
@@ -738,9 +740,12 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
 .directory button:focus-visible{color:#101010}
 .directory button:before{
  content:"";height:4px;width:4px;background:currentColor;border-radius:50%;
- position:absolute;left:-.84em;top:calc(50% - 2px);opacity:0;transition:opacity .24s
+ position:absolute;left:-.84em;top:calc(50% - 2px);opacity:0;pointer-events:none;transition:opacity .2s ease-out
 }
-.directory button[aria-current=true]:before{opacity:1}
+.directory button[aria-current=true]:before{opacity:1;transition:opacity .36s ease-out}
+@media(prefers-reduced-motion:reduce){
+ .directory button:before,.directory button[aria-current=true]:before{transition:none}
+}
 #site[data-layout=atlas] .story{
  padding:clamp(84px,12svh,210px) 0 0;gap:clamp(145px,30svh,520px)
 }
