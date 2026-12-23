@@ -54,6 +54,7 @@ phone.addEventListener?.('change',()=>{
   if(edition?.layout!=='atlas')return
   const y=scroller.scrollTop
   chooseScrollRoot()
+  reveal?.refreshBoundary?.()
   if(overview){
     scroller.scrollTop=y
     positionCovers()
@@ -525,6 +526,18 @@ function entrance(root,nodes,hero=null){
   // Wait until most of that space is visible before starting the entrance.
   const titles=atlas&&root===stage&&inFlow()
   const titleThreshold=.96
+  // A grazing scroll must not restart a 110px entrance. Only arm a replay
+  // after the whole frame has cleared the edge, including its travel.
+  let boundary
+  function refreshBoundary(){
+    if(!atlas||!window.IntersectionObserver)return
+    boundary?.disconnect()
+    boundary=new IntersectionObserver(entries=>{
+      for(const e of entries)if(!e.isIntersecting)outside.add(e.target)
+    },{root:root===stage&&scroller!==stage?null:root,rootMargin:'128px 0px'})
+    for(const el of nodes)if(!titles||!el.classList.contains('seam'))boundary.observe(el)
+  }
+  refreshBoundary()
   const appear=(el,delay,direction=0,replay=false)=>{
     const image=el.querySelector('img')
     const show=()=>{
@@ -561,11 +574,7 @@ function entrance(root,nodes,hero=null){
         }
         continue
       }
-      if(!e.isIntersecting){
-        // Leave the painted image intact beyond Safari's visible top edge.
-        if(atlas)outside.add(el)
-        continue
-      }
+      if(!e.isIntersecting)continue
       if(!atlas)observer.unobserve(el)
       if(atlas&&!outside.delete(el))continue
       const replay=!el.hasAttribute('data-wait')
@@ -590,7 +599,8 @@ function entrance(root,nodes,hero=null){
     else if(atlas)outside.add(el)
     else observer.observe(el)
   }
-  return observer
+  if(!boundary)return observer
+  return {refreshBoundary,disconnect(){observer.disconnect();boundary.disconnect()}}
 }
 function enterPage(container,source,target){
   const moving=carry(source,target)
@@ -884,7 +894,10 @@ const autoHide=()=>edition.layout==='atlas'||(!inFlow()&&(edition.layout!=='stre
 // translation. The caption and hit area stay attached to the full photograph.
 function positionCovers(){
   if(!overview||edition.layout!=='atlas')return
-  const height=viewHeight(), width=stage.clientWidth
+  // Match the 100svh layout on phones. Safari toolbar motion changes
+  // innerHeight during a gesture even when the document hasn't moved.
+  const height=scroller===stage?viewHeight():parseFloat(getComputedStyle(site).minHeight)||viewHeight()
+  const width=stage.clientWidth
   const middle=scroller.scrollTop+height/2
   // Separate the two depth planes even on phones, where the smaller
   // covers still take up a third of the screen. Keep the frame uncropped.
