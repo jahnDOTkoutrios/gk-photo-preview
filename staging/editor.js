@@ -133,7 +133,7 @@ function startSort(e,tile,items,from){
 function choose(p,id){
   selected=id
   choices($('#place'),p.images.length,p.images.findIndex(i=>i.id===selected))
-  $('#describe').textContent=p.images.find(i=>i.id===id)?.alt?'Alt-Text bearbeiten':'Alt-Text'
+  $('#describe').title=p.images.find(i=>i.id===id)?.alt?'Alt-Text bearbeiten':'Alt-Text hinzufügen'
   $('#cover').disabled=p.cover===selected
   $('#cover').textContent=p.cover===selected?'Titelbild':'Als Titelbild'
   $('#remove').disabled=p.images.length===1
@@ -338,6 +338,11 @@ function original(){
 }
 function load(data){
   catalog=data.catalog
+  // Match the public edit on already installed catalogues, without writing
+  // anything to the server on login or overriding a custom project name.
+  const names=new Map([['Chäserrugg 2025','Chäserrugg'],['Lissabon 2022','Lissabon'],
+    ['Paris 2025','Paris'],['Etzel/Hirzel Winter 2023','Winter']])
+  for(const entry of catalog.projects)if(names.has(entry.title))entry.title=names.get(entry.title)
   revision=data.revision
   dirty=server?data.dirty:JSON.stringify(catalog)!==JSON.stringify(original())
   $('#app').hidden=false

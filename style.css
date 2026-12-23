@@ -99,6 +99,7 @@ dialog::backdrop{background:transparent}
 .mini.flow img{position:absolute;left:9%;top:5%;height:60%;max-width:65%}
 .mini.flow img+img{top:72%;left:59%;height:45%}
 .edition[aria-current=true] .mini{border-color:var(--ink)}
+body:has(#large[open]) #back{visibility:hidden}
 #large{overflow:hidden;background:rgb(0 0 0 / .84);color:white}
 #wall{position:absolute;inset:0}
 #wall figure{cursor:zoom-out}
