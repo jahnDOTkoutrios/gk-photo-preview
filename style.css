@@ -757,10 +757,13 @@ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{o
 .directory button:before{
  content:"";height:4px;width:4px;background:#101010;border-radius:50%;
  position:absolute;left:-.84em;top:calc(50% - 2px);pointer-events:none;
- transform:translateX(var(--indent));opacity:var(--dot);
- transition:transform .36s var(--ease),opacity .18s ease-out
+ translate:var(--indent) 0;opacity:var(--dot);scale:1;
+ transition:translate .36s var(--ease),opacity var(--dot-fade,.18s) ease-out,scale var(--press-time,.21s) var(--ease)
 }
-.directory button[aria-current=true]:before{transition-duration:.36s,.28s}
+.directory button[aria-current=true]:before{--dot-fade:.28s}
+@media(min-width:701px) and (hover:hover) and (pointer:fine){
+ .directory button:hover:active:before{scale:1.25;--press-time:.08s}
+}
 @media(prefers-reduced-motion:reduce){
  .directory button:before,.directory button[aria-current=true]:before{transition:none}
 }
