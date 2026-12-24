@@ -20,7 +20,7 @@ Press **D** or open **Index → Designs** to change layouts. Use the arrow keys 
 14. [Contact II](https://jahndotkoutrios.github.io/gk-photo-preview/#14/index) fits seven covers across on desktop.
 15. [Register](https://jahndotkoutrios.github.io/gk-photo-preview/#15/index) pairs thumbnails with titles and photograph counts.
 
-Atlas II opens by default. Press D then 0 for the original Atlas. Email and Instagram follow the last project. Select a series and keep scrolling into the next one. On desktop the project list stays on the left and the lower corner shows your position. Close or Escape returns to the overview. Press D then 7 for Folio with thumbnail navigation.
+Register opens by default. Press D then 0 for the original Atlas. Email and Instagram follow the last project. Select a series and keep scrolling into the next one. On desktop the project list stays on the left and the lower corner shows your position. Close or Escape returns to the overview. Press D then 7 for Folio with thumbnail navigation.
 
 Choose **Copy link** in Designs to share a specific layout and photograph.
 

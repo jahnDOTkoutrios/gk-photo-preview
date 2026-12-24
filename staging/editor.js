@@ -147,6 +147,9 @@ function render(){
   grid.classList.toggle('photos',!!p)
   if(p){
     title.value=p.title
+    $('#visibility').value=p.visibility||'home'
+    $('#copy-link').hidden=!server
+    $('#link-note').hidden=p.visibility!=='link'
     choices($('#position'),catalog.projects.length,catalog.projects.indexOf(p))
     $('#archive').disabled=catalog.projects.length<2
     if(!items.some(i=>i.id===selected))selected=items[0].id
@@ -166,6 +169,8 @@ function render(){
     const meta=document.createElement('span'),name=document.createElement('span'),note=document.createElement('small')
     name.textContent=p?String(n+1).padStart(2,'0'):item.title
     note.textContent=p?(p.cover===item.id?'Titelbild':''):item.images.length+(item.images.length===1?' Bild':' Bilder')
+    if(!p&&item.visibility==='index')note.textContent+=' · Nur Index'
+    if(!p&&item.visibility==='link')note.textContent+=' · Nur per Link'
     meta.className='meta'
     const grip=document.createElement('span')
     grip.className='grip'
@@ -194,6 +199,18 @@ title.oninput=()=>{
 }
 title.onblur=()=>{typing=false;if(project())title.value=project().title}
 title.onkeydown=e=>{if(e.key==='Enter')title.blur()}
+$('#visibility').onchange=e=>{
+  edit(()=>project().visibility=e.target.value)
+  render()
+}
+$('#copy-link').onclick=async()=>{
+  const url=new URL('../project.php',location.href)
+  url.searchParams.set('id',project().id)
+  try{
+    await navigator.clipboard.writeText(url.href)
+    notice('Link kopiert. Änderungen gelten nach dem Veröffentlichen.')
+  }catch{window.prompt('Projektlink',url.href)}
+}
 $('#position').onchange=e=>move(catalog.projects,catalog.projects.indexOf(project()),+e.target.value)
 $('#place').onchange=e=>move(project().images,project().images.findIndex(i=>i.id===selected),+e.target.value)
 $('#cover').onclick=()=>{edit(()=>project().cover=selected);render()}
@@ -281,7 +298,7 @@ for(const button of document.querySelectorAll('[data-dismiss]'))button.onclick=(
 const proof=$('#proof'),frame=$('#proof iframe')
 $('#preview').onclick=()=>{
   const p=project()
-  frame.src='../index.html?studio-preview#13'+(p?'/'+p.id+'/'+p.cover:'')
+  frame.src='../index.html?studio-preview#15'+(p?'/'+p.id+'/'+p.cover:'')
   proof.showModal()
 }
 window.addEventListener('message',event=>{

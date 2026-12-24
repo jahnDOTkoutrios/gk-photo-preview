@@ -115,3 +115,7 @@ dialog,#login{border-radius:22px}
  .meta small:empty{display:none}
  .meta span:nth-child(2){max-width:calc(100% - 33px)}
 }
+.options{flex-wrap:wrap;row-gap:10px}
+.options label{display:inline-flex;align-items:center}
+#visibility{color:var(--ink)}
+#link-note{flex-basis:100%;order:5}

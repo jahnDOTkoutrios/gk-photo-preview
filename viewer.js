@@ -1,9 +1,19 @@
 (() => {
 'use strict'
 const $ = selector => document.querySelector(selector)
-const projects = window.GK.projects, editions = window.editions
+const catalog=window.GK.projects, editions=window.editions
+let projects=catalog
+const onHome=p=>!p.visibility||p.visibility==='home'
+const indexed=()=>catalog.filter(p=>p.visibility!=='link')
 const site = $('#site'), stage = $('#stage'), strip = $('#strip'), sheet = $('#sheet'), panel = $('#panel')
 const large = $('#large'), wall = $('#wall'), picker = $('#designs'), reduce = matchMedia('(prefers-reduced-motion: reduce)')
+// An entirely unlisted portfolio has no public cover or navigation target.
+if(!catalog.length&&!new URLSearchParams(location.search).has('studio-preview')){
+  site.removeAttribute('data-loading')
+  site.classList.add('empty-portfolio')
+  site.replaceChildren(make('h1','wordmark','george koutrios'),biography(),contactLinks())
+  return
+}
 // Read an editor draft only for an explicit preview in the same browser.
 if(new URLSearchParams(location.search).has('draft')){
   const status=make('a','draft-badge','Zurück zum Entwurf')
@@ -201,9 +211,9 @@ const homePath='./'+(homeQuery.size?'?'+homeQuery:'')
 function stateFromURL() {
   let [design,slug,key] = location.hash.slice(1).split('/')
   if(hosted&&!design)slug=new URLSearchParams(location.search).get('id')
-  edition=editions.find(e=>e.id===design) || editions.find(e=>e.primary)
-  overview=spreads()&&!projects.some(p=>p.id===slug)
-  project=projects.find(p=>p.id===slug)||(overview&&stage.querySelector('.story')&&project)||projects[0]
+  edition=(projects.length&&editions.find(e=>e.id===design)) || editions.find(e=>e.primary)
+  overview=spreads()&&!projectMap.has(slug)
+  project=projectMap.get(slug)||(overview&&stage.querySelector('.story')&&project)||projects[0]||catalog[0]
   const n=project.images.findIndex(img=>img.id===key)
   position=n<0 ? Math.max(0,byCover(project)) : n
 }
@@ -698,6 +708,7 @@ function entrance(root,nodes,hero=null){
   if(reduce.matches)return
   const visibleHeight=(root===stage?viewHeight():root.clientHeight)||innerHeight
   const atlas=edition.layout==='atlas'
+  const register=root===sheet&&sheet.dataset.style==='register'
   const outside=new WeakSet()
   // The title's parent includes the space used for its short centre hold.
   // Wait until most of that space is visible before starting the entrance.
@@ -722,7 +733,7 @@ function entrance(root,nodes,hero=null){
       el.removeAttribute('data-wait')
       if(reduce.matches)return
       const entering=atlas&&direction&&image
-      const distance=entering?direction*Math.min(110,Math.max(48,viewHeight()*.105)):(direction||1)*42
+      const distance=register?16:entering?direction*Math.min(110,Math.max(48,viewHeight()*.105)):(direction||1)*42
       const eased={duration:replay?850:entering?1050:950,delay,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'}
       // Animate children so their own motion cannot retrigger the observer.
       const subjects=image?[image.closest('.cover-motion')||image]:atlas&&el.children.length?el.children:[el]
@@ -731,7 +742,7 @@ function entrance(root,nodes,hero=null){
         {opacity:1,transform:'translate3d(0,0,0)'}
       ],eased)
     }
-    if(!image||replay)return show()
+    if(!image||replay||register)return show()
     if(image.decode)return decode(image).then(show)
     if(image.complete)return show()
     image.addEventListener('load',show,{once:true})
@@ -772,7 +783,7 @@ function entrance(root,nodes,hero=null){
     const onScreen=r.top<visibleHeight&&r.bottom>0
     if(!onScreen&&!observer)continue
     el.setAttribute('data-wait','')
-    if(onScreen)appear(el,(hero?120:20)+Math.min(4,rank++)*82)
+    if(onScreen)appear(el,register?45+rank++*Math.min(48,620/nodes.length):(hero?120:20)+Math.min(4,rank++)*82)
     else if(atlas)outside.add(el)
     else observer.observe(el)
   }
@@ -945,8 +956,8 @@ function staggerDirectory(list,leaving=false){
   })
 }
 function continuousPage(){
-  const book=make('div','chapters'), order=folioOrder()
-  if(edition.layout==='atlas'){
+  const book=make('div','chapters'), order=onHome(project)?folioOrder():[project]
+  if(edition.layout==='atlas'&&onHome(project)){
     const directory=make('div','directory')
     directory.setAttribute('role','group')
     directory.setAttribute('aria-label','Projects')
@@ -1291,6 +1302,7 @@ function select(p,n,dir=0,push=false) {
 function step(direction) {
   if(overview){
     const order=folioOrder()
+    if(!order.length)return
     const p=order[wrap(order.indexOf(project)+direction,order.length)]
     center(stage.querySelector('.work[data-slug="'+p.id+'"]'),true)
     return
@@ -1298,7 +1310,7 @@ function step(direction) {
   let n=position+direction
   if(edition.layout==='pairs'&&!large.open)n=position-position%2+2*direction
   if(n<0||n>=project.images.length){
-    const order=spreads()?folioOrder():projects
+    const order=!onHome(project)?[project]:spreads()?folioOrder():projects
     const next=order[wrap(order.indexOf(project)+direction,order.length)]
     select(next,n<0?next.images.length-1:0,direction,!inFlow())
   }else select(project,n,direction)
@@ -1427,8 +1439,8 @@ function showSheet(kind,mark=null,source=null){
       grid.querySelector('.active')?.classList.remove('active')
       el.classList.add('active')
     }
-    const order=prints?projects:spreads()?folioOrder():projects
-    if(edition.indexStyle==='register'){
+    const order=prints||!spreads()?indexed():folioOrder().concat(indexed().filter(p=>!onHome(p)))
+    if(edition.indexStyle==='register'&&order.length){
       grid.style.setProperty('--rows',Math.ceil(order.length/3))
       grid.style.setProperty('--pairs',Math.ceil(order.length/2))
     }
@@ -1504,6 +1516,7 @@ sheet.addEventListener('close',()=>{
   sheet.classList.remove('handoff')
 })
 function showPicker(){
+  if(!projects.length)return
   if(picker.open){closeDialog(picker);return}
   if(large.open){releasePrint();large.close();wall.replaceChildren();render(0,previous!==project)}
   const fromIndex=sheet.open&&sheet.classList.contains('prints')&&edition.layout==='atlas'
@@ -1586,7 +1599,7 @@ window.addEventListener('keydown',e=>{
   if(['arrowleft','arrowright'].includes(key)){
     e.preventDefault()
     const direction=key==='arrowleft'?-1:1
-    if(e.shiftKey)select(projects[wrap(projects.indexOf(project)+direction,projects.length)],0,direction,true)
+    if(e.shiftKey&&onHome(project)&&projects.length)select(projects[wrap(projects.indexOf(project)+direction,projects.length)],0,direction,true)
     else step(direction)
   }
 })
@@ -1637,6 +1650,8 @@ function openRoute(){
   else setURL()
 }
 function begin(){
+  // Preserve the full lookup for direct URLs. Only home projects participate
+  // in the continuous gallery, menu, adjacent-photo navigation and previews.
   // Keep stable links and the original catalogue data in Studio. Apply the
   // same naming rule to future projects, old exports and embedded previews.
   for(const p of projects){
@@ -1645,6 +1660,7 @@ function begin(){
       .replace(/^[\u2013\u2014,\s-]+|[\u2013\u2014,\s-]+$/g,'')
     p.title=name==='Etzel/Hirzel Winter'?'Winter':name||p.title
   }
+  projects=catalog.filter(onHome)
   openRoute()
   site.removeAttribute('data-loading')
 }

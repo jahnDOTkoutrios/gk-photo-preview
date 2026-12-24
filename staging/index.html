@@ -7,9 +7,9 @@
 <meta name="storage" content="local">
 <title>Studio · George Koutrios</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="editor.css?v=d0a3348384">
+<link rel="stylesheet" href="editor.css?v=2a7b69dc6c">
 <script src="../catalog.js?v=c79b17d872" defer></script>
-<script src="editor.js?v=c509c97aaf" defer></script>
+<script src="editor.js?v=f17de9acf7" defer></script>
 </head>
 <body>
 <form id="login" hidden>
@@ -30,6 +30,13 @@
 </div>
 <section class="options" hidden>
  <label>Projektposition <select id="position"></select></label>
+ <label>Sichtbarkeit <select id="visibility">
+  <option value="home">Startseite + Index</option>
+  <option value="index">Nur Index</option>
+  <option value="link">Nur per Link</option>
+ </select></label>
+ <button id="copy-link" hidden>Link kopieren</button>
+ <span id="link-note" hidden>Alle mit dem Link können das veröffentlichte Projekt ansehen.</span>
  <button id="archive">Projekt entfernen</button>
 </section>
 <p class="hint"><span class="dots" aria-hidden="true"></span>Zum Sortieren ziehen</p>
