@@ -165,7 +165,21 @@ function closeDialog(d,done) {
   const opacity=getComputedStyle(d).opacity
   d.getAnimations?.().forEach(a=>a.cancel())
   const index=d===sheet&&d.classList.contains('prints')&&!reduce.matches
-  if(index)exitIndex()
+  if(index){
+    exitIndex()
+    // The overview stays mounted behind the sheet. Replay only what is
+    // visible, leaving scroll position, parallax and image decoding intact.
+    if(overview&&edition.layout==='atlas'&&!sheet.classList.contains('handoff')){
+      let rank=0
+      for(const el of stage.querySelectorAll('.overview .introduction,.overview .work,.overview .contact')){
+        const rect=el.getBoundingClientRect()
+        if(rect.bottom<=0||rect.top>=(viewHeight()||innerHeight)||el.hasAttribute('data-wait'))continue
+        const group=el.querySelector('.cover-motion')||el
+        group.animate?.([{opacity:0,transform:'translateY(36px)'},{opacity:1,transform:'none'}],
+          {duration:760,delay:165+Math.min(rank++,5)*65,fill:'backwards',easing:'cubic-bezier(.16,.72,.2,1)'})
+      }
+    }
+  }
   const a=index?transition(d,[{opacity},{opacity,offset:.32},{opacity:0}],445)
     :transition(d,[{opacity},{opacity:0}],225)
   if(a)dismissals.set(d,a)
@@ -1399,6 +1413,7 @@ function showSheet(kind,mark=null,source=null){
   const listing=edition.index==='list', prints=edition.index==='prints'&&kind==='index'
   sheet.classList.toggle('prints',prints)
   sheet.classList.toggle('compact',prints&&!!edition.compact)
+  sheet.dataset.style=prints?edition.indexStyle||'':''
   sheet.classList.remove('away')
   sheetY=0
   const atlasIndex=prints&&edition.layout==='atlas'
@@ -1413,6 +1428,10 @@ function showSheet(kind,mark=null,source=null){
       el.classList.add('active')
     }
     const order=prints?projects:spreads()?folioOrder():projects
+    if(edition.indexStyle==='register'){
+      grid.style.setProperty('--rows',Math.ceil(order.length/3))
+      grid.style.setProperty('--pairs',Math.ceil(order.length/2))
+    }
     order.forEach((p,i)=>{
       const b=button('project',p.title,()=>{
         if(dismissals.has(sheet))return
@@ -1432,10 +1451,12 @@ function showSheet(kind,mark=null,source=null){
       const image=picture(photo,'',!listing&&!prints,prints&&i>7)
       if(prints&&edition.compact){
         image.sizes='(max-width: 520px) 45vw, (max-width: 700px) 30vw, (max-width: 1000px) 23vw, 18vw'
+        if(edition.indexStyle==='dense')image.sizes='(max-width: 520px) 30vw, (max-width: 760px) 23vw, (max-width: 1100px) 18vw, 13vw'
+        if(edition.indexStyle==='register')image.sizes='72px'
         b.style.setProperty('--print-width',Math.min(100,100*photo.width/photo.height)+'%')
       }
       cover.append(image)
-      const tag=make('span','label',p.title);tag.append(make('small','',p.images.length))
+      const tag=make('span','label',p.title);tag.append(make('small','',edition.indexStyle==='register'?String(p.images.length).padStart(2,'0'):p.images.length))
       if(prints)b.append(coverGroup(cover,tag))
       else b.append(cover,tag)
       grid.append(b)
@@ -1455,8 +1476,8 @@ function showSheet(kind,mark=null,source=null){
   }
   const foot=make('div','panel-foot')
   if(edition.layout!=='atlas')foot.append(button('link',kind==='index'?'Info':'Index',()=>showSheet(kind==='index'?'info':'index'),true))
-  foot.append(button('link','Designs',showPicker,true))
-  panel.append(foot)
+  if(!document.querySelector('meta[name=project-pages]'))foot.append(button('link','Designs',showPicker,true))
+  if(foot.childElementCount)panel.append(foot)
   if(!sheet.open)openDialog(sheet,!!mark)
   if(atlasIndex&&overview)setURL(false,true)
   const tiles=panel.querySelectorAll('.project')
@@ -1503,7 +1524,7 @@ function showPicker(){
     })
     b.setAttribute('aria-current',String(ed===edition))
     const tiles={pairs:'pair',sequence:'flow',reel:'track',salon:'prints',cover:'bleed',folio:'book',contact:'sheets',stream:'river',atlas:'atlas'}
-    const mini=make('span','mini '+(ed.balanced?'balance':ed.compact?'compact':tiles[ed.layout]||''))
+    const mini=make('span','mini '+(ed.indexStyle||(ed.balanced?'balance':ed.compact?'compact':tiles[ed.layout]||'')))
     const start=position-position%2
     const previews={
       single:[current()],pairs:project.images.slice(start,start+2),
@@ -1514,7 +1535,7 @@ function showPicker(){
       stream:[current(),adjacent(1)],atlas:[projects[0],projects[4]||projects[0]].map(p=>p.images[coverIndex(p)])
     }
     const sample=ed.balanced||ed.compact
-      ? projects.slice(0,ed.balanced?3:10).map(p=>p.images[coverIndex(p)])
+      ? projects.slice(0,ed.indexStyle==='dense'?14:ed.indexStyle==='register'?6:ed.balanced?3:10).map(p=>p.images[coverIndex(p)])
       : previews[ed.layout]||previews.single
     for(const photo of sample)mini.append(picture(photo,'',true))
     b.append(mini,make('b','',ed.id),document.createTextNode(ed.name))

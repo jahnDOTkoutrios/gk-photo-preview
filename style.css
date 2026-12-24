@@ -30,7 +30,7 @@ nav{gap:clamp(26px,2.8vw,55px)}
 .gridmark{position:relative;margin:0 9px 8px 0;width:5px;height:5px;background:currentColor;box-shadow:8px 0,0 8px,8px 8px;transition:box-shadow 300ms var(--ease),transform 300ms var(--ease)}
 #stage{position:relative;min-width:0;isolation:isolate;outline:none;touch-action:pan-y pinch-zoom;overflow:hidden}
 .frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:opacity,transform}
-.plate{height:100%;width:100%;display:flex;justify-content:center;align-items:center;position:relative;min-width:0;cursor:zoom-in}
+.plate{height:100%;width:100%;display:flex;justify-content:center;align-items:center;position:relative;min-width:0;cursor:pointer}
 .plate img{height:auto;width:auto;max-width:100%;max-height:100%;object-fit:contain}
 .single{padding:clamp(8px,1.8vh,28px) 10vw 0}
 .plate figcaption{position:absolute;bottom:-24px;font-size:.875rem}
@@ -100,9 +100,9 @@ dialog::backdrop{background:transparent}
 .mini.flow img+img{top:72%;left:59%;height:45%}
 .edition[aria-current=true] .mini{border-color:var(--ink)}
 body:has(#large[open]) #site :is(header,footer,.directory){visibility:hidden}
-#large{overflow:hidden;background:rgb(255 255 255 / .25);color:var(--ink)}
+#large{overflow:hidden;background:rgb(255 255 255 / .82);color:var(--ink)}
 #wall{position:absolute;inset:0}
-#wall figure{cursor:zoom-out}
+#wall figure{cursor:pointer}
 #wall figure img{
  width:min(95vw,calc(90vh * var(--ratio)));
  width:min(95vw,calc(90dvh * var(--ratio)));
@@ -913,3 +913,50 @@ body:has(> noscript:not(:empty)) noscript img{max-width:100%;height:auto;margin:
 .count-slot{display:inline-grid;vertical-align:baseline;text-align:right;line-height:inherit}
 .count-slot > span{grid-area:1/1}
 .count-out::before{content:attr(data-value)}
+
+/* 14. Tight contact sheet. Keep every frame intact. */
+#sheet.prints[data-style=dense] .project-grid{
+ grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(36px,4.8svh,60px) 1.45vw
+}
+#sheet.prints[data-style=dense] .label{font-size:13px;padding-top:6px}
+@media(max-width:1100px){
+ #sheet.prints[data-style=dense] .project-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ #sheet.prints[data-style=dense] .project-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 2.5vw}
+ #sheet.prints[data-style=dense] .label{position:static;opacity:1}
+}
+@media(max-width:520px){
+ #sheet.prints[data-style=dense] .project-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* 15. Read down each column. Fixed thumbnail slots keep the labels aligned. */
+#sheet.prints[data-style=register] .project-grid{
+ grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(var(--rows),auto);
+ grid-auto-flow:column;gap:0 5vw;margin:3svh auto 0;max-width:1320px
+}
+#sheet.prints[data-style=register] .project{
+ width:100%;padding:12px 0;border-bottom:1px solid #ececec
+}
+#sheet.prints[data-style=register] .cover-motion{
+ display:grid;grid-template-columns:68px 1fr;gap:18px;align-items:center;min-height:56px
+}
+#sheet.prints[data-style=register] .cover{
+ width:min(100%,calc(56px * var(--ratio)));justify-self:center
+}
+#sheet.prints[data-style=register] .label{
+ position:static;opacity:1;padding:0;font-size:14px;line-height:1.25;min-width:0;overflow-wrap:anywhere
+}
+#sheet.prints[data-style=register] .label small{display:block;color:#777}
+#sheet.prints[data-style=register] .project:is(:hover,:focus-visible) .label{transform:translateX(4px)}
+#sheet.prints[data-style=register] .label{transition:transform .35s var(--ease)}
+@media(max-width:970px){
+ #sheet.prints[data-style=register] .project-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--pairs),auto)}
+}
+@media(max-width:600px){
+ #sheet.prints[data-style=register] .project-grid{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row;margin-top:0}
+ #sheet.prints[data-style=register] .project{padding:8px 0}
+}
+.mini.dense,.mini.register{display:grid;padding:6%;gap:6% 3%;align-content:center;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(2,34%)}
+.mini.register{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,24%);background:repeating-linear-gradient(transparent 0 23%,#eee 23% 24%)}
+.mini.dense img,.mini.register img{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain}
+.mini.register img{width:38%}

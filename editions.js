@@ -12,5 +12,7 @@ window.editions = [
   {id:'10',name:'Atlas',layout:'atlas',navigation:'folio',index:'prints',continuous:true},
   {id:'11',name:'Balance',layout:'atlas',navigation:'folio',index:'prints',continuous:true,balanced:true},
   {id:'12',name:'Compact',layout:'atlas',navigation:'folio',index:'prints',continuous:true,compact:true,openIndex:true},
-  {id:'13',name:'Atlas II',layout:'atlas',navigation:'folio',index:'prints',continuous:true,balanced:true,compact:true,primary:true}
+  {id:'13',name:'Atlas II',layout:'atlas',navigation:'folio',index:'prints',continuous:true,balanced:true,compact:true,primary:true},
+  {id:'14',name:'Contact II',layout:'atlas',navigation:'folio',index:'prints',continuous:true,balanced:true,compact:true,openIndex:true,indexStyle:'dense'},
+  {id:'15',name:'Register',layout:'atlas',navigation:'folio',index:'prints',continuous:true,balanced:true,compact:true,openIndex:true,indexStyle:'register'}
 ];
