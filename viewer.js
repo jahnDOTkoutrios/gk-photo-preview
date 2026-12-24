@@ -884,17 +884,23 @@ function keepMarkerVisible(list){
   if(top<list.scrollTop)list.scrollTop=top
   else if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight
 }
+function hideDirectoryLater(list,delay){
+  clearTimeout(directoryTimer)
+  if(list.inert||list.hasAttribute('data-hovered'))return
+  directoryTimer=setTimeout(()=>{
+    if(!list.isConnected||list.inert||list.hasAttribute('data-hovered'))return
+    if(!list.matches(':focus-within'))keepMarkerVisible(list)
+    list.classList.add('quiet')
+  },delay)
+}
 function showDirectory(list){
   clearTimeout(directoryTimer)
+  if(list.hasAttribute('data-hovered'))return
   keepMarkerVisible(list)
   const revealNames=()=>{
     if(!list.isConnected||list.inert)return
     list.classList.remove('quiet')
-    directoryTimer=setTimeout(()=>{
-      if(!list.isConnected||list.inert)return
-      if(!list.matches(':hover,:focus-within'))keepMarkerVisible(list)
-      list.classList.add('quiet')
-    },2600)
+    hideDirectoryLater(list,2600)
   }
   // aria-current has already changed. Let the new row's 360ms dot
   // transition finish before starting the label stagger. A further
@@ -938,7 +944,20 @@ function continuousPage(){
       b.style.setProperty('--exit',Math.min((order.length-1-i)*12,180)+'ms')
       directory.append(b)
     })
-    directory.onpointerleave=()=>keepMarkerVisible(directory)
+    // Keep the entire menu open, including the gaps between labels.
+    directory.addEventListener('pointerenter',e=>{
+      if(e.pointerType==='touch'||directory.inert)return
+      clearTimeout(directoryTimer)
+      directory.setAttribute('data-hovered','')
+      directory.classList.remove('quiet')
+    })
+    const leave=()=>{
+      if(!directory.hasAttribute('data-hovered'))return
+      directory.removeAttribute('data-hovered')
+      if(directory.isConnected&&!directory.inert)hideDirectoryLater(directory,450)
+    }
+    directory.addEventListener('pointerleave',leave)
+    directory.addEventListener('pointercancel',leave)
     directory.onfocusout=e=>{
       if(!directory.contains(e.relatedTarget))keepMarkerVisible(directory)
     }
