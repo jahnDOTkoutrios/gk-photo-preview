@@ -960,8 +960,19 @@ body:has(> noscript:not(:empty)) noscript img{max-width:100%;height:auto;margin:
  position:static;opacity:1;padding:0;font-size:14px;line-height:1.25;min-width:0;overflow-wrap:anywhere
 }
 #sheet.prints[data-style=register] .label small{display:block;color:#777}
-#sheet.prints[data-style=register] .project:is(:hover,:focus-visible) .label{transform:translateX(4px)}
-#sheet.prints[data-style=register] .label{transition:transform .35s var(--ease)}
+/* Quick pickup, then a short trail across the rows. Keep hit areas fixed. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #sheet.prints[data-style=register] .label{transition:transform .62s var(--ease) .09s}
+ #sheet.prints[data-style=register] .cover{transition:opacity .52s ease-out}
+ #sheet.prints[data-style=register] .project-grid:has(.project:hover) .project:not(:hover) .cover{
+  opacity:.65;transition:opacity .56s ease-out .09s
+ }
+ #sheet.prints[data-style=register] .project:hover .label{
+  transform:translateX(4px);transition:transform .16s var(--ease)
+ }
+ #sheet.prints[data-style=register] .project:hover .cover{transition:opacity .12s ease-out}
+}
+#sheet.prints[data-style=register] .project:focus-visible .label{transform:translateX(4px);transition:none}
 @media(max-width:970px){
  #sheet.prints[data-style=register] .project-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--pairs),auto)}
 }
