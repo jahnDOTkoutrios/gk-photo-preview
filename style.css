@@ -681,6 +681,10 @@ body:has(#large[open]) #site :is(header,footer,.directory){visibility:hidden}
  grid-column:2;font-size:var(--name);line-height:1.07;letter-spacing:-.029em;padding:5px 0 10px;
  transition:opacity .32s,translate .5s var(--ease)
 }
+#sheet .index-home{pointer-events:auto;display:block;padding:10px 0;margin:-10px 0;transition:opacity .29s var(--ease)}
+#sheet.away .index-home{pointer-events:none}
+@media(hover:hover){#sheet .index-home:hover{opacity:.56}}
+#sheet .index-home:active{opacity:.32}
 #site[data-layout=atlas] + #sheet.prints #close-sheet{grid-column:3;justify-self:end;pointer-events:auto}
 html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{opacity:0;translate:0 -125%}
 #site[data-layout=atlas] :is(.seam,.all-projects) > span{display:block}

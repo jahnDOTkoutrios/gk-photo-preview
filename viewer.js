@@ -1429,9 +1429,31 @@ function showSheet(kind,mark=null,source=null){
   sheet.classList.remove('away')
   sheetY=0
   const atlasIndex=prints&&edition.layout==='atlas'
-  $('#heading').textContent=atlasIndex?'george koutrios':kind==='index'?'Index':'George Koutrios'
-  if(atlasIndex)$('#heading').setAttribute('aria-label','George Koutrios · Index')
-  else $('#heading').removeAttribute('aria-label')
+  const heading=$('#heading')
+  if(atlasIndex){
+    const home=make('a','index-home','george koutrios')
+    home.href=(hosted?homePath:'')+'#'+edition.id
+    home.setAttribute('aria-label','George Koutrios · Home')
+    home.onclick=e=>{
+      if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.button)return
+      e.preventDefault()
+      if(dismissals.has(sheet))return
+      const top=()=>{
+        if(!overview)returnHome()
+        scroller.scrollTop=lastScrollTop=0
+        site.classList.remove('away')
+        positionCovers()
+      }
+      // Close preserves the saved position. The name always goes to the top.
+      if(overview){top();closeDialog(sheet)}
+      else closeDialog(sheet,top)
+    }
+    heading.replaceChildren(home)
+    heading.setAttribute('aria-label','George Koutrios · Index')
+  }else{
+    heading.textContent=kind==='index'?'Index':'George Koutrios'
+    heading.removeAttribute('aria-label')
+  }
   panel.replaceChildren()
   if(kind==='index'){
     const grid=make('div',listing?'listing':'project-grid')
