@@ -1134,20 +1134,34 @@ function positionCovers(){
 window.addEventListener('resize',positionCovers)
 reduce.addEventListener?.('change',positionCovers)
 // Keep native momentum. Each frame has its intrinsic ratio before the image arrives.
+// Measure travel from the most recent turn, independent of frame rate.
+function trackHeader(container,offset,anchor){
+  const y=Math.max(0,offset)
+  if(container.classList.contains('away')){
+    if(y<=32||anchor-y>=30){
+      container.classList.remove('away')
+      return y
+    }
+    return Math.max(anchor,y)
+  }
+  if(y>=150&&y-anchor>=64){
+    container.classList.add('away')
+    return y
+  }
+  return Math.min(anchor,y)
+}
 function readScroll(){
   scrollFrame=0
   if(large.open||sheet.open||picker.open||!scrolling())return
   enteringCover?.followScroll()
-  const delta=scroller.scrollTop-lastScrollTop
-  if(Math.abs(delta)>5||scroller.scrollTop<24){
-    const away=scroller.scrollTop>70&&delta>0&&autoHide()
-    if(scroller!==stage&&away&&!site.classList.contains('away')){
-      // Release the bar into the document where the downward gesture began.
-      // A translated fixed layer can still make Safari extend a solid tint.
-      site.querySelector('header').style.setProperty('--release-y',Math.max(0,lastScrollTop)+'px')
+  if(edition.layout==='atlas'){
+    lastScrollTop=trackHeader(site,scroller.scrollTop,lastScrollTop)
+  }else{
+    const delta=scroller.scrollTop-lastScrollTop
+    if(Math.abs(delta)>5||scroller.scrollTop<24){
+      site.classList.toggle('away',scroller.scrollTop>70&&delta>0&&autoHide())
+      lastScrollTop=scroller.scrollTop
     }
-    site.classList.toggle('away',away)
-    lastScrollTop=scroller.scrollTop
   }
   if(inFlow()){
     locatePrint()
@@ -1358,11 +1372,7 @@ function contactLinks(){
 let sheetObserver,sheetY=0
 sheet.addEventListener('scroll',()=>{
   if(!sheet.open||edition.layout!=='atlas')return
-  const y=sheet.scrollTop
-  if(Math.abs(y-sheetY)>5||y<24){
-    sheet.classList.toggle('away',y>70&&y>sheetY)
-    sheetY=y
-  }
+  sheetY=trackHeader(sheet,sheet.scrollTop,sheetY)
 },{passive:true})
 function showSheet(kind,mark=null,source=null){
   sheet.classList.remove('handoff')

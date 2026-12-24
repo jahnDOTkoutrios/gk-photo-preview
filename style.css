@@ -99,8 +99,8 @@ dialog::backdrop{background:transparent}
 .mini.flow img{position:absolute;left:9%;top:5%;height:60%;max-width:65%}
 .mini.flow img+img{top:72%;left:59%;height:45%}
 .edition[aria-current=true] .mini{border-color:var(--ink)}
-body:has(#large[open]) #back{visibility:hidden}
-#large{overflow:hidden;background:rgb(0 0 0 / .94);color:white}
+body:has(#large[open]) #site :is(header,footer,.directory){visibility:hidden}
+#large{overflow:hidden;background:rgb(255 255 255 / .25);color:var(--ink)}
 #wall{position:absolute;inset:0}
 #wall figure{cursor:zoom-out}
 #wall figure img{
@@ -111,7 +111,7 @@ body:has(#large[open]) #back{visibility:hidden}
 .dismiss{
  position:fixed;top:calc(clamp(12px,2.1vh,34px) + env(safe-area-inset-top));right:max(var(--margin),env(safe-area-inset-right));
  z-index:3;justify-content:center;min-width:44px;font-size:var(--type);
- background:transparent;text-shadow:0 1px 5px #0008;min-height:32px;padding:0 7px;margin:6px -7px 0 0
+ background:transparent;text-shadow:0 0 3px white,0 0 9px white;min-height:32px;padding:0 7px;margin:6px -7px 0 0
 }
 .dismiss:hover{opacity:.7}
 @media(max-width:700px){#wall figure img{width:min(97vw,calc(88dvh * var(--ratio)))}}
@@ -816,19 +816,43 @@ html.atlas-scroll{overflow-x:clip}
 html.atlas-scroll:has(dialog[open]){overflow:hidden}
 .atlas-scroll #site[data-layout=atlas]{height:auto;min-height:100svh}
 .atlas-scroll #site[data-layout=atlas] #stage{height:auto;overflow:visible;overscroll-behavior:auto;touch-action:auto}
-.atlas-scroll #site[data-layout=atlas] header{position:fixed}
+/* Keep the fixed layer clear of Safari's top edge. Only the moving
+   paper behind the controls extends into the safe area. */
+.atlas-scroll #site[data-layout=atlas] header{
+ position:fixed;top:calc(1px + env(safe-area-inset-top));
+ padding-top:calc(var(--top) - 1px);background:transparent;
+ isolation:isolate
+}
+.atlas-scroll #site[data-layout=atlas] header::before{
+ content:"";position:absolute;inset:calc(-1px - env(safe-area-inset-top)) 0 0;
+ background:rgb(255 255 255 / .97);z-index:-1;pointer-events:none
+}
+.atlas-scroll #site[data-layout=atlas] + #sheet.prints .sheet-head{background:rgb(255 255 255 / .97)}
 .atlas-scroll #site[data-layout=atlas] header,
 .atlas-scroll #site[data-layout=atlas] + #sheet.prints .sheet-head{
- background:var(--paper);padding-inline:var(--edge,17px);
- transition:transform .48s var(--ease),background-color 0s
-}
-/* Let Safari composite the scrolling photos under its status area. */
-.atlas-scroll #site[data-layout=atlas].away header:not(:has(:focus-visible)){
- position:absolute;top:var(--release-y,0px)
+ padding-inline:var(--edge,17px);
+ transition:transform .6s var(--ease),visibility 0s
 }
 .atlas-scroll #site[data-layout=atlas].away header:not(:has(:focus-visible)),
 .atlas-scroll #site[data-layout=atlas] + #sheet.prints.away .sheet-head:not(:has(button:focus-visible)){
- transform:translate3d(0,-105%,0);opacity:1;background:transparent;transition-delay:0s,.48s
+ transform:translate3d(0,calc(-105% - 1px - env(safe-area-inset-top)),0);
+ opacity:1;visibility:hidden;
+ transition:transform .8s cubic-bezier(.42,0,.2,1),visibility 0s .8s
+}
+/* Release the fixed layer only after the slide. Releasing it immediately
+   would add the speed of the finger to the speed of the animation. */
+@supports (transition-behavior:allow-discrete){
+ .atlas-scroll #site[data-layout=atlas].away header:not(:has(:focus-visible)){
+  position:absolute;
+  transition:transform .8s cubic-bezier(.42,0,.2,1),visibility 0s .8s,position 0s .8s allow-discrete
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.atlas-scroll) #site[data-layout=atlas].away header,
+ html:not(.atlas-scroll) #site[data-layout=atlas].away #home,
+ html:not(.atlas-scroll) #site[data-layout=atlas] + #sheet.prints.away #heading{
+  transition:transform .8s cubic-bezier(.42,0,.2,1),translate .8s cubic-bezier(.42,0,.2,1),opacity .65s ease
+ }
 }
 .atlas-scroll #site[data-layout=atlas][data-page=project] footer{display:none}
 .atlas-scroll #site[data-layout=atlas] .directory{display:none}
