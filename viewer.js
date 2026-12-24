@@ -512,12 +512,102 @@ function workLink(p, index){
 // Move the already painted image itself, including on the return trip.
 // A freshly created image with the same URL can still be one decode behind.
 function capture(image){
-  if(!image?.complete||!image.naturalWidth||image.closest('[data-wait],[data-pending]'))return
+  // A responsive upgrade can still be pending while the old pixels are usable.
+  if(!image?.naturalWidth||image.closest('[data-wait],[data-pending]'))return
   const rect=image.getBoundingClientRect()
   if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=innerHeight)return
   const group=image.closest('.cover-motion')
   const opacity=Number(getComputedStyle(image).opacity)*(group?Number(getComputedStyle(group).opacity):1)
   return {image,rect,opacity}
+}
+// Keep the painted cover at its original responsive size. The full print
+// establishes layout and loads independently underneath it. During a deep
+// document scroll the moving cover lives in viewport coordinates.
+let enteringCover
+function enterPrint({image,rect:a,opacity},target,holder){
+  const b=target.getBoundingClientRect()
+  if(!b.width||!b.height)return
+  const startY=scroller.scrollTop
+  const savedStyle=image.style.cssText
+  let motion,fade,landed=false,ready=false
+  const current=()=>enteringCover===entry
+  const entry={
+    interrupt(){
+      if(!current())return
+      enteringCover=null
+      motion?.cancel()
+      fade?.cancel()
+      holder.style.zIndex=''
+      image.style.cssText=savedStyle
+      image.removeAttribute('aria-hidden')
+      if(ready){
+        target.style.opacity=''
+        image.remove()
+      }else{
+        target.remove()
+        image.alt=target.alt
+      }
+    },
+    followScroll(){
+      if(image.style.position==='fixed'&&Math.abs(scroller.scrollTop-startY)>1){
+        anchor()
+        land()
+      }
+    }
+  }
+  enteringCover=entry
+  function revealPrint(){
+    if(!current()||!landed||!ready||fade)return
+    target.style.opacity=''
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(!current())return
+      anchor()
+      fade=transition(image,[{opacity:1},{opacity:0}],135)
+      afterFade(fade,entry.interrupt)
+    }))
+  }
+  function anchor(){
+    motion?.cancel()
+    Object.assign(image.style,{position:'absolute',left:'0',top:'0',width:'100%',height:'100%'})
+  }
+  function land(){
+    if(!current()||landed)return
+    landed=true
+    if(!ready&&image.style.position==='fixed')anchor()
+    revealPrint()
+  }
+  image.setAttribute('aria-hidden','true')
+  Object.assign(image.style,{position:'fixed',pointerEvents:'none',zIndex:'1',
+    left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',transformOrigin:'0 0'})
+  holder.style.zIndex='3'
+  target.style.opacity='0'
+  target.fetchPriority='high'
+  target.before(image)
+  if(!reduce.matches&&image.animate){
+    const move='translate3d('+(a.left-b.left)+'px,'+(a.top-b.top)+'px,0) scale('+(a.width/b.width)+')'
+    motion=image.animate([{transform:move,opacity},{transform:'translate3d(0,0,0) scale(1)',opacity:1}],
+      {duration:710,easing:'cubic-bezier(.58,0,.14,1)',fill:'both'})
+    motion.onfinish=land
+  }else land()
+  // A load event alone does not mean WebKit has a painted layer yet.
+  function decoded(){
+    if(!current())return
+    if(!target.naturalWidth)return entry.interrupt()
+    ready=true
+    if(landed)revealPrint()
+  }
+  if(target.decode)target.decode().then(decoded,()=>{
+    if(!current())return
+    if(target.complete)decoded()
+    else waitForLoad()
+  })
+  else if(target.complete)decoded()
+  else waitForLoad()
+  function waitForLoad(){
+    target.addEventListener('load',decoded,{once:true})
+    target.addEventListener('error',entry.interrupt,{once:true})
+  }
+  return image
 }
 function carry(source,target){
   if(!source||!target||source.image.src!==target.src)return
@@ -529,6 +619,7 @@ function carry(source,target){
   if(slot.bottom<=0||slot.top>=innerHeight)return
   holder.removeAttribute('data-wait')
   image.getAnimations?.().forEach(anim=>anim.cancel())
+  if(source.fromHome)return enterPrint(source,target,holder)
   image.alt=target.alt
   image.sizes=target.sizes||'100vw'
   if(image.isConnected&&wall.contains(target)){
@@ -959,6 +1050,9 @@ function spread(){
   const preview=sheet.open&&sheet.querySelector('.project.active .cover img')
   const restoring=overview&&edition.layout==='atlas'&&history.state?.fromIndex
   const source=restoring?null:preview?capture(preview):capture(origin)
+  if(source&&!preview&&inFlow()&&edition.layout==='atlas'&&last?.matches('.overview')){
+    source.fromHome=true
+  }
   if(preview&&source&&edition.layout==='atlas'){
     sheet.classList.add('handoff')
   }else if(preview&&source&&sheet.classList.contains('prints')){
@@ -971,7 +1065,9 @@ function spread(){
   if(overview)staggerDirectory(last?.querySelector('.directory'),true)
   stage.replaceChildren(page)
   staggerDirectory(page.querySelector('.directory'))
-  scroller.scrollTop=0
+  // alignPrint computes its destination from the current scroll offset.
+  // Avoid a second document jump through the first chapter on mobile.
+  if(!inFlow())scroller.scrollTop=0
   const selected=overview?page.querySelector('.work[data-slug="'+project.id+'"]'):printNode(position)
   if(overview){
     const mark=bookmarks.get(edition.id)
@@ -1041,6 +1137,7 @@ reduce.addEventListener?.('change',positionCovers)
 function readScroll(){
   scrollFrame=0
   if(large.open||sheet.open||picker.open||!scrolling())return
+  enteringCover?.followScroll()
   const delta=scroller.scrollTop-lastScrollTop
   if(Math.abs(delta)>5||scroller.scrollTop<24){
     const away=scroller.scrollTop>70&&delta>0&&autoHide()
@@ -1084,6 +1181,7 @@ stage.addEventListener('pointermove',e=>{
   if(scrolling()&&e.pointerType==='mouse'&&e.clientY<45)site.classList.remove('away')
 },{passive:true})
 function render(direction=0,rebuild=false) {
+  enteringCover?.interrupt()
   clearTimeout(directoryTimer)
   if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0}
   remember()
@@ -1196,6 +1294,7 @@ large.addEventListener('wheel',e=>{
 },{passive:false})
 function openLarge(i,owner=project) {
   if(overview||large.open)return
+  enteringCover?.interrupt()
   cancelDestination()
   project=owner
   const source=spreads()?capture(printNode(i)?.querySelector('img')):null
