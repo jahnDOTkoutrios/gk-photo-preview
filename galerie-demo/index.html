@@ -103,6 +103,11 @@ dialog,#login{border-radius:22px}
 .gp-room[aria-current=true],.gp-room[aria-current=true]:enabled:hover{background:var(--ink);color:white}
 .gp-room[aria-current=true] span:first-child{color:#ccc}
 .gp-room[aria-current=true]::after{content:"";position:absolute;right:12px;top:15px;width:6px;height:6px;background:currentColor;border-radius:50%}
+#gp-floors.gp-drag-rooms .gp-room{cursor:grabbing;user-select:none;-webkit-user-select:none}
+#gp-floors .gp-room[data-pending]{background:#eaeae7;color:var(--ink)}
+.gp-room[data-pending]::before{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--ink);transform-origin:left;animation:gp-room-wait .38s linear;pointer-events:none}
+@keyframes gp-room-wait{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.gp-room[data-pending]::before{animation:none}}
 #gp-reset{margin-top:18px}
 #gp-reset:hover,#gp-clear:hover:enabled{color:#883d2d}
 
@@ -239,6 +244,15 @@ dialog,#login{border-radius:22px}
  #gp-design>div{max-width:390px}
  #gp-design legend{font-size:14px;margin-bottom:8px}
  #gp-floors{display:none}
+ /* The compact room selector cannot accept a drag. Reveal the same nine
+    room targets above the walls only for the duration of a gesture. */
+ #gp-floors.gp-drag-rooms{display:grid;position:fixed;z-index:1001;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(calc(100% - 12px),540px);gap:3px;padding:5px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 15px #0002}
+ #gp-floors.gp-drag-rooms h2,.gp-drag-rooms .gp-room[aria-current=true]::after{display:none}
+ .gp-drag-rooms .gp-floor{border:0;gap:3px;background:white;border-radius:9px}
+ .gp-drag-rooms .gp-room{flex-direction:row;align-items:center;min-height:clamp(31px,5.2svh,44px);gap:5px;padding:4px 6px;border-radius:5px;overflow:hidden}
+ .gp-drag-rooms .gp-room[aria-current=false]:not([data-pending]){background:#f4f4f1}
+ .gp-drag-rooms .gp-room span{font-size:12px}
+ .gp-drag-rooms .gp-room span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap}
  #gallery-view #gp-room{display:block;width:min(58%,390px);font-size:16px}
  #gp-reset{margin:0;text-align:right}
 }
@@ -587,7 +601,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
           <span id="gp-count"></span>
           <div id="gp-room-paint"></div>
         </div>
-        <p class="gp-note" id="gp-instruction">Bilder zum Anordnen ziehen, auf dem Handy kurz gedrückt halten. Mit + hinzufügen, zum Verschieben oder Abhängen ein Bild wählen.</p>
+        <p class="gp-note" id="gp-instruction">Bilder ziehen, auf dem Handy zuerst kurz gedrückt halten. Zum Raumwechsel über dem gewünschten Raum kurz warten. Mit + hinzufügen.</p>
         <div id="gp-walls" aria-describedby="gp-instruction"></div>
         <p id="gp-changes" class="gp-note" role="status"></p>
       </div>
@@ -915,6 +929,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
         selectRoom(r)
         floors.querySelector('[aria-current=true]').focus({preventScroll:true})
       })
+      room.dataset.room=r
       room.setAttribute('aria-current',String(r===active))
       room.append(make('span','',num(r)),make('span','',name))
       floor.append(room)
@@ -934,15 +949,14 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   // empty slots, so use the actual slot number rather than the child index.
   const walls=el('walls')
   let cancelDrag
-  function dropAt(from,x,y){
-    const hit=document.elementFromPoint(x,y)
+  function dropAt(from,r,hit,x){
     const wall=hit?.closest('.gp-wall')
     if(!wall||!walls.contains(wall)||hit.closest('.gp-wall-label'))return
-    const {r}=from,w=+wall.dataset.wall,ids=plan.rooms[r].walls[w]
+    const w=+wall.dataset.wall,ids=plan.rooms[r].walls[w]
     const cell=hit.closest('.gp-slot')
     const target=cell?.querySelector('.gp-print')||hit.closest('.gp-hung')
     const k=target?+target.dataset.position:-1
-    const local=w===from.w
+    const local=r===from.r&&w===from.w
     if(target){
       if(local&&k===from.k||missing(ids[k]))return
       // A direct cross-wall drop is a swap even if both walls are full.
@@ -980,6 +994,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     return {node,edge,place:()=>{
       if(!local)put(from,null)
       indices.forEach((i,j)=>{ids[i]=order[j]})
+      active=r
     }}
   }
   function startDrag(node,slot,start){
@@ -989,6 +1004,28 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     const point=touch?start.touches[0]:start
     const listeners=new AbortController(),options={signal:listeners.signal}
     let x=point.clientX,y=point.clientY,ghost,marker,frame,hold,moved=false
+    // Keep active (and therefore the undo checkpoint) in the source room
+    // until a valid drop. Hovering only changes the displayed walls.
+    const floors=el('floors')
+    let viewed=slot.r,pendingRoom,switchTimer
+    function hoverRoom(room){
+      if(room&&+room.dataset.room===viewed)room=null
+      if(room===pendingRoom)return
+      clearTimeout(switchTimer)
+      pendingRoom?.removeAttribute('data-pending')
+      pendingRoom=room
+      if(!room)return
+      room.setAttribute('data-pending','')
+      switchTimer=setTimeout(()=>{
+        hoverRoom(null)
+        if(document.elementFromPoint(x,y)?.closest('.gp-room')!==room)return
+        viewed=+room.dataset.room
+        paintRoom(viewed)
+        if(viewed===slot.r){
+          walls.querySelector('[data-wall="'+slot.w+'"] .gp-hung[data-position="'+slot.k+'"]')?.classList.add('gp-dragging')
+        }
+      },380)
+    }
     function clearMarker(){
       if(!marker)return
       delete marker.dataset.drop
@@ -998,14 +1035,21 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     function track(){
       ghost.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-125%)'
       if(!moved)return
-      const drop=dropAt(slot,x,y)
+      const hit=document.elementFromPoint(x,y)
+      const room=hit?.closest('.gp-room')
+      hoverRoom(room)
       clearMarker()
+      // Holding over the plan should never scroll the room out from under
+      // the pointer. Keep the very bottom edge available on short screens.
+      if(floors.contains(hit)&&y<innerHeight-10)return
+      const drop=dropAt(slot,viewed,hit,x)
       if(drop){
         marker=drop.node
         if(drop.edge)marker.dataset.insert=drop.edge
         else marker.dataset.drop=drop.kind
       }
-      const top=Math.max(0,document.querySelector('header')?.getBoundingClientRect().bottom||0)+48
+      const gridBottom=getComputedStyle(floors).position==='fixed'?floors.getBoundingClientRect().bottom:0
+      const top=Math.max(gridBottom,document.querySelector('header')?.getBoundingClientRect().bottom||0)+48
       const dy=y<top?-Math.min(14,(top-y)/3):y>innerHeight-52?Math.min(14,(y-innerHeight+52)/3):0
       if(dy){
         window.scrollBy(0,dy)
@@ -1022,7 +1066,9 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
       document.body.append(ghost)
       walls.classList.add('gp-sorting')
       node.classList.add('gp-dragging')
-      if(!touch)node.setPointerCapture?.(start.pointerId)
+      // A room preview replaces the print buttons. Capture on their stable
+      // parent so the browser keeps forwarding movement and release.
+      if(!touch)walls.setPointerCapture?.(start.pointerId)
       if(!moved)track()
     }
     function move(event){
@@ -1035,6 +1081,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
         return
       }
       if(hold)return finish() // A quick swipe on the large print scrolls.
+      if(!moved)floors.classList.add('gp-drag-rooms')
       moved=true
       if(!ghost)lift()
       if(event.cancelable)event.preventDefault()
@@ -1046,21 +1093,24 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
       listeners.abort()
       cancelDrag=null
       clearTimeout(hold)
+      hoverRoom(null)
       cancelAnimationFrame(frame)
       if(!ghost)return
       const release=event?.type==='touchend'?event.changedTouches[0]:event?.type==='pointerup'?event:null
-      const drop=moved&&release&&dropAt(slot,release.clientX,release.clientY)
+      const drop=moved&&release&&dropAt(slot,viewed,document.elementFromPoint(release.clientX,release.clientY),release.clientX)
       if(touch&&event?.cancelable)event.preventDefault()
-      if(!touch&&node.hasPointerCapture?.(start.pointerId))node.releasePointerCapture(start.pointerId)
+      if(!touch&&walls.hasPointerCapture?.(start.pointerId))walls.releasePointerCapture(start.pointerId)
       clearMarker()
       ghost.remove()
-      node.classList.remove('gp-dragging')
+      floors.classList.remove('gp-drag-rooms')
+      walls.querySelector('.gp-dragging')?.classList.remove('gp-dragging')
       walls.classList.remove('gp-sorting')
       // The release can synthesize a click on the print under the finger.
       const click=new AbortController()
-      walls.addEventListener('click',e=>{if(e.detail){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,once:true,signal:click.signal})
-      walls.addEventListener('pointerdown',()=>click.abort(),{capture:true,once:true,signal:click.signal})
+      root.addEventListener('click',e=>{if(e.detail){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,once:true,signal:click.signal})
+      root.addEventListener('pointerdown',()=>click.abort(),{capture:true,once:true,signal:click.signal})
       setTimeout(()=>click.abort(),350)
+      if(!drop&&viewed!==active)paintRoom(active)
       if(drop?.slot)exchange(slot,drop.slot)
       if(drop?.place){
         change(drop.place)
@@ -1073,14 +1123,18 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     if(touch){
       hold=setTimeout(lift,280)
       window.addEventListener('touchstart',e=>{if(e.touches.length>1)finish()},options)
-      window.addEventListener('touchmove',move,{...options,passive:false})
-      window.addEventListener('touchend',finish,{...options,passive:false})
-      window.addEventListener('touchcancel',finish,options)
+      // Touch events stay addressed to the original print, even when a
+      // different wall has taken its place and it no longer bubbles to window.
+      for(const type of ['touchmove','touchend','touchcancel']){
+        const handler=type==='touchmove'?move:finish
+        window.addEventListener(type,handler,{...options,passive:false})
+        node.addEventListener(type,e=>{if(!node.isConnected)handler(e)},{...options,passive:false})
+      }
     }else{
       window.addEventListener('pointermove',move,options)
       window.addEventListener('pointerup',finish,options)
       window.addEventListener('pointercancel',finish,options)
-      node.addEventListener('lostpointercapture',finish,options)
+      walls.addEventListener('lostpointercapture',e=>{if(e.target===walls)finish(e)},options)
     }
   }
   function dragSlot(node,slot){
@@ -1211,11 +1265,11 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     }
     return trigger
   }
-  function sizeMenu(ids,w,k){
+  function sizeMenu(ids,r,w,k){
     const all=k===undefined,key=w+'-'+(all?'all':k)
     const size=ids.every(id=>sizeOf(id)===sizeOf(ids[0]))?sizeOf(ids[0]):0
     const label=size?(all?'Alle · ':'')+sizeLabel(size):'Einzeln'
-    const name=all?model.walls[w].name+' · alle Bilder':describe({r:active,w,k})
+    const name=all?model.walls[w].name+' · alle Bilder':describe({r,w,k})
     const sizes=[100,90,80,70,60,50]
     if(size&&!sizes.includes(size))sizes.push(size)
     const choices=sizes.sort((a,b)=>b-a).map(value=>({value,label:sizeLabel(value)}))
@@ -1340,7 +1394,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
       wall.dataset.wall=w
       const shown=ids.filter(available)
       heading.append(destination?make('span','',spec.name):paintMenu(r,w),make('span','',shown.length+' / '+ids.length))
-      if(!destination&&shown.length>1)heading.append(sizeMenu(shown,w))
+      if(!destination&&shown.length>1)heading.append(sizeMenu(shown,r,w))
       wall.append(heading)
       // Draw every wall at the same scale. Empty positions belong to the
       // controls below, so they never reserve space between the actual prints.
@@ -1394,7 +1448,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
           const cell=make('div','gp-slot')
           dragSlot(tile,slot)
           cell.append(tile)
-          if(photo)cell.append(sizeMenu([id],w,k))
+          if(photo)cell.append(sizeMenu([id],r,w,k))
           slots.append(cell)
         }
       })
@@ -1403,6 +1457,18 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     })
   }
   const unavailableMessage='Nicht verfügbare Bilder behalten ihren Platz und fehlen nur in der Vorschau.'
+  function paintRoom(r,message=''){
+    el('floors').querySelectorAll('.gp-room').forEach(room=>room.setAttribute('aria-current',String(+room.dataset.room===r)))
+    el('room').value=String(r)
+    el('number').textContent=num(r)
+    el('room-paint').replaceChildren(paintMenu(r))
+    el('name').value=plan.rooms[r].name
+    el('name').placeholder=defaults.rooms[r].name
+    const works=plan.rooms[r].walls.flat()
+    el('count').textContent=works.filter(available).length+' / '+works.length+' Bilder'
+    el('changes').textContent=message||(works.some(missing)?unavailableMessage:'')
+    paintWalls(walls,r)
+  }
   function paint(message=''){
     cancelDrag?.()
     closeMenu?.()
@@ -1411,17 +1477,10 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     for(const tone of paletteKeys)showColor(tone,paletteColor(tone))
     el('palette-reset').hidden=!plan.palette
     paintRooms()
-    el('number').textContent=num(active)
-    el('room-paint').replaceChildren(paintMenu(active))
-    el('name').value=plan.rooms[active].name
-    el('name').placeholder=defaults.rooms[active].name
-    const works=plan.rooms[active].walls.flat()
-    el('count').textContent=works.filter(available).length+' / '+works.length+' Bilder'
+    paintRoom(active,message)
     el('undo').disabled=!history.length
     el('preview').disabled=!plan.rooms.some(room=>room.walls.some(wall=>wall.some(available)))
-    el('changes').textContent=message||(works.some(missing)?unavailableMessage:'')
     publicationControls()
-    paintWalls(el('walls'),active)
   }
   function pick(node,next){
     el('options').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
