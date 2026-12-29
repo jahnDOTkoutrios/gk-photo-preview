@@ -61,17 +61,33 @@ dialog,#login{border-radius:22px}
 #gp-problem{flex-wrap:wrap;overflow-wrap:anywhere;margin:10px 0 22px}
 #gp-work{display:grid;grid-template-columns:clamp(308px,27vw,430px) minmax(0,1fr);gap:clamp(26px,4vw,74px)}
 #gp-work :is(aside,.gp-desk){min-width:0}
-#gp-design{min-width:0;margin:0 0 24px;padding:0;border:0}
+#gp-design{min-width:0;margin:0 0 6px;padding:0;border:0}
 #gp-design legend{font-size:16px;padding:0;margin:0 0 12px}
 #gp-design>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .gp-finish{--gp-floor:#dedbd5;--gp-plaster:#f8f8f6;--gp-stone:#dfddd7;--gp-back:#eeedea;display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px 6px;padding:4px 4px 9px;border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:border-color .16s}
-.gp-finish:last-child{--gp-floor:#e5d7bd;--gp-plaster:#d99776;--gp-stone:#cd8864;--gp-back:#203e70}
+.gp-finish:last-child{--gp-floor:#e5d7bd;--gp-plaster:var(--gp-clay);--gp-stone:var(--gp-clay);--gp-back:var(--gp-cobalt)}
 .gp-finish svg{grid-area:1/1/2/3;display:block;width:100%;aspect-ratio:20/9;border-radius:8px}
 .gp-finish span{grid-area:2/1;padding-left:7px;font-size:14px}
 .gp-finish input{grid-area:2/2;accent-color:var(--ink);width:15px;height:15px;margin:0 7px 0 0;cursor:inherit}
 .gp-finish:hover{border-color:#a2a29e}
 .gp-finish:has(:checked){border-color:var(--ink)}
 .gp-finish:has(:focus-visible){outline:1px solid var(--ink);outline-offset:3px}
+#gp-palette{min-width:0;margin-bottom:18px;font-size:14px}
+#gp-palette summary{display:flex;align-items:center;gap:6px;min-height:42px;cursor:pointer;list-style:none;border-radius:8px}
+#gp-palette summary::-webkit-details-marker{display:none}
+#gp-palette summary .gp-swatch:first-child{margin-left:auto}
+#gp-palette summary::after{content:"";width:6px;height:6px;margin:0 10px 0 6px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+#gp-palette[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#gp-palette[open] summary .gp-swatch{visibility:hidden}
+#gp-palette .gp-note{margin:0 0 8px}
+.gp-accent{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gp-accent label{display:flex;gap:10px;align-items:center;min-height:46px;position:relative;cursor:pointer;border-radius:8px;flex:1}
+.gp-accent .gp-swatch{width:24px;height:24px}
+.gp-accent input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0;padding:0}
+.gp-accent input[type=text]{font:inherit;font-size:16px;width:7em;min-height:38px;background:#f4f4f1;border-radius:8px;text-align:center;outline:none}
+#gp-palette :is(label:has(:focus-visible),summary:focus-visible,input[type=text]:focus){background:#e8e8e5;outline:none}
+#gp-palette #gp-hex-help,#gp-palette input[aria-invalid=true]{color:#953314}
+#gp-palette-reset{font-size:13px;color:var(--muted)}
 #gp-floors h2{font-size:16px;margin:12px 0 14px}
 #gp-floors .gp-floor+h2{margin-top:30px}
 #gp-room{display:none}
@@ -141,12 +157,12 @@ dialog,#login{border-radius:22px}
 .gp-swatch>span{flex:1;background:var(--gp-paint)}
 .gp-swatch::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
 #gallery-view [data-tone=white]{--gp-paint:#fff}
-#gallery-view [data-tone=cobalt]{--gp-paint:#243d70}
-#gallery-view [data-tone=clay]{--gp-paint:#ce9069}
+#gallery-view [data-tone=cobalt]{--gp-paint:var(--gp-cobalt)}
+#gallery-view [data-tone=clay]{--gp-paint:var(--gp-clay)}
 .gp-prints[data-tone]{background:var(--gp-paint);border-radius:6px;box-shadow:0 0 0 6px var(--gp-paint);transition:background-color .14s,box-shadow .14s}
 .gp-prints[data-tone=white]{background:#f4f4f1;box-shadow:0 0 0 6px #f4f4f1}
-.gp-prints[data-tone=cobalt] .gp-empty{color:#fff}
-.gp-prints[data-tone=clay] .gp-empty{color:#261810}
+.gp-prints[data-tone=cobalt] .gp-empty{color:var(--gp-cobalt-ink)}
+.gp-prints[data-tone=clay] .gp-empty{color:var(--gp-clay-ink)}
 #gp-paint-list{width:164px;font-variant-numeric:normal}
 #gallery-view #gp-paint-list .gp-size-choice{justify-content:flex-start;gap:10px;color:var(--ink)}
 #gp-paint-list [aria-selected=true]::after{margin-left:auto}
@@ -207,7 +223,9 @@ dialog,#login{border-radius:22px}
 @media(max-width:1000px){
  #gp-work{grid-template-columns:minmax(0,1fr);gap:17px}
  #gp-work aside{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
- #gp-design{flex-basis:100%;margin-bottom:7px}
+ #gp-design{flex-basis:100%;margin-bottom:0}
+ #gp-palette{flex-basis:100%;margin:-6px 0 0}
+ #gp-palette>*{max-width:390px}
  #gp-design>div{max-width:390px}
  #gp-design legend{font-size:14px;margin-bottom:8px}
  #gp-floors{display:none}
@@ -389,6 +407,18 @@ function curate(projects){
        (plan.design!==undefined&&plan.design!=='cobalt'))
       throw Error('Unbekanntes Format des Galerieplans.')
     if(plan.design==='cobalt')base.design=plan.design
+    if(Object.hasOwn(plan,'palette')){
+      const palette=plan.palette
+      // Keep the two shared finishes independent of where they are used.
+      // A palette may be saved before hanging or painting the first wall.
+      const proto=palette&&Object.getPrototypeOf(palette)
+      const valid=palette&&typeof palette==='object'&&!Array.isArray(palette)&&
+        (proto===null||Object.getPrototypeOf(proto)===null)&&
+        Object.keys(palette).length>0&&Object.entries(palette).every(([key,hex])=>
+          (key==='cobalt'||key==='clay')&&typeof hex==='string'&&/^#[0-9a-f]{6}$/.test(hex))
+      if(plan.version!==2||!valid)throw Error('Ungültige Farbpalette im Galerieplan.')
+      base.palette={...palette}
+    }
     // Read by index, padding shorter v1 rows with null. Never silently refill
     // a cleared slot, replace a removed photograph or shift its neighbours.
     // During editing a stable ID may survive a temporarily hidden project.
@@ -432,6 +462,7 @@ function curate(projects){
     const draft=restore(plan,projects)
     return {
       ...(draft.design?{design:draft.design}:{}),
+      ...(draft.palette?{palette:draft.palette}:{}),
       rooms:draft.rooms.map(({name,colors})=>colors?{name,colors}:{name}),
       selection:draft.rooms.map(room=>room.walls.map(wall=>wall.map(id=>{
         const work=byId.get(id)
@@ -463,6 +494,19 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     b.onclick=action
     return b
   }
+  const paints={auto:'Auto',white:'Weiss',cobalt:'Accent 1',clay:'Accent 2'}
+  const defaultPalette={cobalt:'#243d70',clay:'#ce9069'}
+  const accents=Object.keys(defaultPalette)
+  const accentRow=tone=>`
+    <div class="gp-accent">
+      <label>
+        <span class="gp-swatch"><span data-tone="${tone}"></span></span>
+        ${paints[tone]}
+        <input id="gp-color-${tone}" type="color" value="${defaultPalette[tone]}">
+      </label>
+      <input id="gp-hex-${tone}" type="text" aria-label="${paints[tone]} · Hex" spellcheck="false"
+        autocomplete="off" autocapitalize="off" aria-describedby="gp-hex-help">
+    </div>`
   // The same view through the doorway makes the two finishes easy to compare.
   const finish=(id,name)=>`
     <label class="gp-finish">
@@ -510,6 +554,13 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
           <legend>Stil für alle Räume</legend>
           <div>${finish('white','Weiss')}${finish('cobalt','Kobalt')}</div>
         </fieldset>
+        <details id="gp-palette">
+          <summary>Akzentfarben <span class="gp-swatch"><span data-tone="cobalt"></span></span><span class="gp-swatch"><span data-tone="clay"></span></span></summary>
+          <p class="gp-note">Gilt für alle Räume dieser Galerie.</p>
+          ${accents.map(accentRow).join('')}
+          <p class="gp-note" id="gp-hex-help" hidden>Sechs Hex-Ziffern eingeben, z. B. #243D70.</p>
+          <button type="button" id="gp-palette-reset" hidden>Standardfarben wiederherstellen</button>
+        </details>
         <div id="gp-floors"></div>
         <select id="gp-room" aria-label="Raum auswählen"></select>
         <button id="gp-reset">Entwurf zurücksetzen</button>
@@ -566,7 +617,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   const missing=id=>!!id&&!available(id)
   const styleName=plan=>plan?.design==='cobalt'?'Kobalt':'Weiss'
   // Legacy walls with fewer slots are identical to walls with empty trailing slots.
-  const planKey=p=>p&&JSON.stringify([p.design||'white',
+  const planKey=p=>p&&JSON.stringify([p.design||'white',...accents.map(key=>p.palette?.[key]),
     p.rooms.map(({name,walls,colors})=>[name,walls.map(w=>[w[0],w[1],w[2]]),colors?.some(Boolean)?colors:null]),
     Object.keys(p.sizes||{}).sort().map(id=>[id,p.sizes[id]])])
   const isLive=()=>!!publishedPlan&&!stale&&planKey(publishedPlan)===planKey(plan)
@@ -1032,7 +1083,66 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     trigger.textContent=label
     return trigger
   }
-  const paints={auto:'Auto',white:'Weiss',cobalt:'Kobalt',clay:'Terrakotta'}
+  // Walls store a paint name. A single colour change updates every use,
+  // including the automatic accents, without touching any wall assignments.
+  const accent=tone=>plan.palette?.[tone]||defaultPalette[tone]
+  function tint(tone,hex){
+    const [r,g,b]=hex.slice(1).match(/../g).map(pair=>{
+      const v=parseInt(pair,16)/255
+      return v<=.04045?v/12.92:((v+.055)/1.055)**2.4
+    })
+    root.style.setProperty('--gp-'+tone,hex)
+    root.style.setProperty('--gp-'+tone+'-ink',.2126*r+.7152*g+.0722*b>.179?'#111':'#fff')
+  }
+  function showAccent(tone,hex){
+    tint(tone,hex)
+    el('color-'+tone).value=hex
+    el('hex-'+tone).value=hex.toUpperCase()
+    el('hex-'+tone).removeAttribute('aria-invalid')
+    el('hex-help').hidden=true
+  }
+  function setAccent(tone,hex){
+    if(hex===accent(tone))return showAccent(tone,hex)
+    change(()=>{
+      plan.palette??={}
+      if(hex===defaultPalette[tone])delete plan.palette[tone]
+      else plan.palette[tone]=hex
+      if(!Object.keys(plan.palette).length)delete plan.palette
+    })
+  }
+  for(const tone of accents){
+    const color=el('color-'+tone),field=el('hex-'+tone)
+    const value=()=>{
+      const hex=field.value.trim().replace(/^#/,'').toLowerCase()
+      return /^[0-9a-f]{6}$/.test(hex)?'#'+hex:null
+    }
+    // The OS picker can send hundreds of samples during one gesture.
+    color.oninput=()=>{
+      tint(tone,color.value)
+      field.value=color.value.toUpperCase()
+    }
+    color.onchange=()=>setAccent(tone,color.value)
+    field.onfocus=()=>field.select()
+    field.oninput=()=>{
+      const hex=value()
+      field.setAttribute('aria-invalid',String(!hex))
+      el('hex-help').hidden=!!hex
+      tint(tone,hex||accent(tone))
+      color.value=hex||accent(tone)
+    }
+    field.onchange=()=>setAccent(tone,value()||accent(tone))
+    field.onkeydown=event=>{
+      if(event.key==='Escape'){
+        event.preventDefault()
+        showAccent(tone,accent(tone))
+        field.blur()
+      }else if(event.key==='Enter'){
+        event.preventDefault()
+        if(value()){setAccent(tone,value());field.blur()}
+      }
+    }
+  }
+  el('palette-reset').onclick=()=>change(()=>{delete plan.palette})
   function swatch(tones){
     const dot=make('span','gp-swatch')
     dot.setAttribute('aria-hidden','true')
@@ -1143,6 +1253,8 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     closeMenu?.()
     typing=false
     el('design-'+(plan.design||'white')).checked=true
+    for(const tone of accents)showAccent(tone,accent(tone))
+    el('palette-reset').hidden=!plan.palette
     paintRooms()
     el('number').textContent=num(active)
     el('room-paint').replaceChildren(paintMenu(active))
@@ -1338,7 +1450,7 @@ const floorY=r=>r>=6?upper.height:0
 const floorOf=p=>(p.y??1.59)>upper.height/2+1.59?upper.height:0
 const direction=r=>r>=3&&r<6?-1:1
 const wallOrder=[0,1,0,2,3],steps=wallOrder.length
-const {rooms,selection}=window.GKGalleryRooms.preview(draft,projects)
+const {rooms,selection,palette}=window.GKGalleryRooms.preview(draft,projects)
 const curate=()=>selection
 const vs=`#version 300 es
 precision highp float;
@@ -1373,6 +1485,7 @@ uniform vec3 eye;
 uniform vec2 resolution,marker;
 uniform float evening,level;
 uniform float cobalt;
+uniform vec3 cobaltPaint,clayPaint;
 uniform sampler2D lightmap, imageMap, reflection;
 uniform vec2 extent;
 uniform float mirror;
@@ -1529,14 +1642,13 @@ void main(){
         l=contact*ao*mix(vec3(1.,.987,.954)*wash,vec3(.099,.116,.167)*wash+electric,evening);
       }
       float plaster=.04*noise(surf*1.42)+.03*noise(surf*6.)+.026*noise(surf*31.);
-      vec3 blue=vec3(.006,.025,.108);
       vec3 paint=vec3(1.13,1.11,1.063);
-      if(kind==18||kind==21||kind==26)paint=blue;
-      else if(kind==17||kind==22||kind==25)paint=vec3(.59,.166,.060);
+      if(kind==18||kind==21||kind==26)paint=cobaltPaint;
+      else if(kind==17||kind==22||kind==25)paint=clayPaint;
       else if(kind==20){
         float h=world.y-(world.y>7.55?7.6:0.);
         float lineWidth=max(.001,fwidth(h));
-        paint=mix(paint,blue,smoothstep(3.86-lineWidth*.5,3.86+lineWidth*.5,h));
+        paint=mix(paint,cobaltPaint,smoothstep(3.86-lineWidth*.5,3.86+lineWidth*.5,h));
       }
       c=displayLight(paint*l*(1.+plaster))+grain*.009;
     }else if(kind==2||kind==11){
@@ -1859,9 +1971,31 @@ function fitGalleryWall(maxW,maxH,group){
   const height=Math.max(0,...prints.map(p=>p.h))
   return {width,height,gap,prints}
 }
-function buildScene(bake,projects,design='white',galleryPlan=null){
+// Keep the original art-directed finishes at their exact shader values.
+// For custom swatches, invert displayLight at unit neutral illumination.
+// The actual daylight, texture, shadow and evening passes still shade them.
+const stockPaint={cobalt:[.006,.025,.108],clay:[.59,.166,.060]}
+function wallPaints(palette){
+  if(!palette||typeof palette!=='object'||Array.isArray(palette))return stockPaint
+  const proto=Object.getPrototypeOf(palette)
+  const entries=Object.entries(palette)
+  if((proto!==null&&Object.getPrototypeOf(proto)!==null)||!entries.length||
+    !entries.every(([key,hex])=>(key==='cobalt'||key==='clay')&&typeof hex==='string'&&/^#[0-9a-f]{6}$/.test(hex)))
+    return stockPaint
+  const paints={...stockPaint}
+  for(const [key,hex] of entries){
+    if(hex===(key==='cobalt'?'#243d70':'#ce9069'))continue
+    paints[key]=[1,3,5].map(i=>{
+      const t=(parseInt(hex.slice(i,i+2),16)/(255*1.075))**(1/.465)
+      return .39*t/(1-t)
+    })
+  }
+  return paints
+}
+function buildScene(bake,projects,design='white',galleryPlan=null,previewPalette){
   const hanging=publishedHanging(galleryPlan,projects)
   const cobalt=design==='cobalt'||hanging?.design==='cobalt'
+  const paints=wallPaints(hanging&&galleryPlan.version===2?galleryPlan.palette:previewPalette)
   // A published plan and the in-memory Studio preview supply the same
   // optional room colours. Missing paints retain the architecture's finish.
   const colors=(hanging&&galleryPlan.version===2?galleryPlan.rooms:rooms).map(({colors})=>
@@ -1937,14 +2071,14 @@ function buildScene(bake,projects,design='white',galleryPlan=null){
     stops.push(r*steps)
     for(let i=1;i<steps;i++)if(groups[wallOrder[i]].length)stops.push(r*steps+i)
   }
-  const meter=cobalt||painted?wallMeter(draws,works):null
+  const meter=cobalt||painted?wallMeter(draws,works,paints):null
   const startRoom=hanging&&works.length?works[0].room:0
-  return {draws,works,walls,blocks,seats,labels,stops,cobalt,meter,startRoom}
+  return {draws,works,walls,blocks,seats,labels,stops,cobalt,paints,meter,startRoom}
 }
 // Test only the small patch behind each control. Nearby triangles in the
 // static mesh share a bounding box, so a ray in the galleries skips the
 // thousands of triangles on the curling stair. No GPU pixels are read back.
-function wallMeter(draws,works){
+function wallMeter(draws,works,paints){
   const batches=[],photos=new Map(works.map(work=>[work.key,work]))
   const stride=9,batch=16*6*stride
   for(const {vertices:v,textures,blend} of draws){
@@ -2001,8 +2135,22 @@ function wallMeter(draws,works){
       if(u<0||u>1||v<0||v>1)return 28
       return work.luma?.[Math.min(15,Math.floor(v*16))*16+Math.min(15,Math.floor(u*16))]??218
     }
-    // Match the two blue friezes in the shader in floor-relative metres.
-    if(kind===20&&h-(h>7.55?upper.height:0)>=3.86)return 52
+    // Match the friezes in the shader in floor-relative metres. Estimate
+    // the custom paint's relative luminance after lighting and tone mapping
+    // so even a saturated colour can switch the foreground ink correctly.
+    const height=h-(h>7.55?upper.height:0),band=kind===20&&height>=3.86
+    const key=band||kind===18||kind===21||kind===26?'cobalt':
+      kind===17||kind===22||kind===25?'clay':null
+    if(key&&paints[key]!==stockPaint[key]){
+      const recess=kind===25||kind===26
+      const wash=Math.exp(-.37*(height-1.98)**2)
+      const day=recess?.09:.73+.19*wash,dusk=recess?.012:.10+.57*wash
+      const light=day+(dusk-day)*evening
+      const [r,g,b]=paints[key]
+      const tone=v=>v*light/(v*light+.39)
+      return 255*1.075*(.213*tone(r)+.715*tone(g)+.072*tone(b))**.465
+    }
+    if(band)return 52
     if([4,5,8,18,21,25,26,27].includes(kind))return 48
     if(kind===17||kind===22)return 151-94*evening
     if(kind>=30&&kind<=34)return 210-52*evening
@@ -2373,6 +2521,8 @@ function renderer(canvas,gl,scene,bake,media,invalidate,fail){
   for(const k of ['eye','lens','az','el','level','resolution','extent','mirror','lightmap','imageMap','reflection','marker','evening','cobalt'])
     loc[k]=gl.getUniformLocation(program,k)
   gl.uniform1f(loc.cobalt,scene.cobalt?1:0)
+  for(const key of ['cobalt','clay'])
+    gl.uniform3fv(gl.getUniformLocation(program,key+'Paint'),scene.paints[key])
   gl.uniform1i(loc.lightmap,0);gl.uniform1i(loc.imageMap,1);gl.uniform1i(loc.reflection,2)
   const buffer=gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
@@ -2710,8 +2860,8 @@ function floorplan(){
       <div class="gk-zones">${centres.map(([x,z],r)=>`<button class="gk-choice" data-room="${r}" style="grid-column:${x/12+1};grid-row:${z/12+1}"><span>${num(r+1)}</span><span lang="de"></span></button>`).join('')}</div>
     </div>`
 }
-function open({dialog,projects,media,close,started=performance.now(),design='white',galleryPlan,roomIndex}){
-  const bake=architecture,scene=buildScene(bake,projects,design,galleryPlan)
+function open({dialog,projects,media,close,started=performance.now(),design='white',galleryPlan,roomIndex,previewPalette}){
+  const bake=architecture,scene=buildScene(bake,projects,design,galleryPlan,previewPalette)
   if(roomIndex!=null)scene.startRoom=roomIndex
   const {works,blocks,labels,stops,startRoom}=scene
   dialog.toggleAttribute('data-project-names',!!galleryPlan||true)
@@ -3429,7 +3579,7 @@ function open({dialog,projects,media,close,started=performance.now(),design='whi
   }
 }
 
-    return open({dialog,projects,media,close,roomIndex,design:draft.design})
+    return open({dialog,projects,media,close,roomIndex,design:draft.design,previewPalette:palette})
   }
   window.GKStudioPreview=async(draft,roomIndex,projects,media)=>{
     if(document.getElementById('gallery-dialog'))return
