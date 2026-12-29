@@ -104,7 +104,7 @@ dialog,#login{border-radius:22px}
 .gp-width::before{content:"·";margin-right:8px}
 @media(max-width:360px){.gp-wall-label{font-size:12px;gap:5px}.gp-width::before{margin-right:5px}}
 @media(max-width:315px){.gp-width{display:none}}
-.gp-wall-label span:first-child{color:var(--ink)}
+.gp-wall-label>span:first-child{color:var(--ink)}
 .gp-prints{container-type:size;display:grid;place-items:center;min-height:0;min-width:0;grid-template-columns:100%;grid-template-rows:100%}
 .gp-hanging{display:flex;align-items:center;justify-content:center;width:100%;height:auto;aspect-ratio:5.1/2.8}
 @supports(width:1cqh){.gp-hanging{width:min(100%,100cqh * 5.1 / 2.8);height:min(100%,100cqw * 2.8 / 5.1)}}
@@ -114,8 +114,8 @@ dialog,#login{border-radius:22px}
 /* The selector shares the slot background. Keep pointer focus quiet and
    indicate keyboard focus with a fill instead of an extra border. */
 #gallery-view .gp-size{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:0 9px 0 4px;min-height:42px;flex:1;outline:none;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;border-radius:7px}
-#gallery-view .gp-size::after{content:"";flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.25px 1.25px 0;transform:translateY(-2px) rotate(45deg);transition:transform .16s}
-#gallery-view .gp-size[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#gallery-view :is(.gp-size,.gp-paint)::after{content:"";flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.25px 1.25px 0;transform:translateY(-2px) rotate(45deg);transition:transform .16s}
+#gallery-view :is(.gp-size,.gp-paint)[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
 #gallery-view .gp-wall-label .gp-size{flex:none;gap:9px;min-height:34px;margin-left:auto;padding-left:8px}
 #gallery-view .gp-size:focus-visible:not([aria-expanded=true]){background:#e5e5e1}
 .gp-size-list{position:fixed;z-index:20;box-sizing:border-box;background:#fff;color:var(--ink);width:120px;max-width:calc(100vw - 16px);padding:5px;border-radius:14px;box-shadow:0 3px 22px #1717171a,0 1px 4px #1717170a;overflow-y:auto;overscroll-behavior:contain;animation:gp-size-in .14s ease-out;transform-origin:right top}
@@ -130,7 +130,35 @@ dialog,#login{border-radius:22px}
 }
 @media(pointer:coarse){#gallery-view .gp-size-choice{min-height:44px;font-size:16px}.gp-size-list{width:136px}}
 @media(max-width:360px){#gallery-view .gp-size{font-size:13px;padding-inline:2px 6px}}
-@media(prefers-reduced-motion:reduce){.gp-size-list{animation:none}#gallery-view .gp-size::after{transition:none}}
+/* Only the hanging area takes the paint. Labels and photo controls stay
+   legible, and a change of colour never changes the scale of the prints. */
+#gallery-view .gp-paint{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:42px;font-size:13px;white-space:nowrap;outline:none;border-radius:9px;padding:0 7px;color:var(--ink)}
+.gp-wall-label .gp-paint{margin-left:-7px}
+#gp-room-paint .gp-paint{padding:0 14px 0 11px;background:#f4f4f1;border-radius:24px;font-size:14px;gap:9px}
+#gallery-view .gp-paint:is(:focus-visible,[aria-expanded=true]){background:#e5e5e1}
+@media(hover:hover){#gallery-view .gp-paint:hover{background:#e9e9e6}}
+.gp-swatch{width:16px;height:16px;display:flex;border-radius:50%;overflow:hidden;flex:none;position:relative}
+.gp-swatch>span{flex:1;background:var(--gp-paint)}
+.gp-swatch::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#gallery-view [data-tone=white]{--gp-paint:#fff}
+#gallery-view [data-tone=cobalt]{--gp-paint:#243d70}
+#gallery-view [data-tone=clay]{--gp-paint:#ce9069}
+.gp-prints[data-tone]{background:var(--gp-paint);border-radius:6px;box-shadow:0 0 0 6px var(--gp-paint);transition:background-color .14s,box-shadow .14s}
+.gp-prints[data-tone=white]{background:#f4f4f1;box-shadow:0 0 0 6px #f4f4f1}
+.gp-prints[data-tone=cobalt] .gp-empty{color:#fff}
+.gp-prints[data-tone=clay] .gp-empty{color:#261810}
+#gp-paint-list{width:164px;font-variant-numeric:normal}
+#gallery-view #gp-paint-list .gp-size-choice{justify-content:flex-start;gap:10px;color:var(--ink)}
+#gp-paint-list [aria-selected=true]::after{margin-left:auto}
+@media(max-width:380px),(min-width:651px) and (max-width:730px),(min-width:1001px) and (max-width:1140px){
+ .gp-wall-label:has(.gp-size)>span:nth-child(2),.gp-wall-label:has(.gp-size) .gp-width::before{display:none}
+ #gp-room-paint .gp-paint{font-size:13px;gap:6px;padding:0 10px}
+}
+@media(max-width:355px){
+ #gp-room-paint .gp-paint{font-size:0;gap:0}
+ #gp-room-paint .gp-paint::after{margin-left:8px}
+}
+@media(prefers-reduced-motion:reduce){.gp-size-list{animation:none}#gallery-view :is(.gp-size,.gp-paint)::after,.gp-prints[data-tone]{transition:none}}
 .gp-print,.gp-hung{position:relative;display:block;min-height:0;outline:1px solid transparent;outline-offset:2px;transition:outline-color .15s,opacity .15s}
 .gp-hung{flex:none;background:white;box-shadow:0 0 0 .65px #272727,0 2px 3px #0002,0 5px 11px #0001}
 .gp-print{width:36%;height:42px;padding:5px;border-radius:8px}
@@ -240,8 +268,8 @@ main{padding-bottom:max(32px,env(safe-area-inset-bottom))} #confirm .row{margin:
 <script id="photos" type="application/json">[{"id":"chaserrugg-2025","title":"Chäserrugg","images":[{"id":"wp-1465","width":1400,"height":933,"thumb":"../media/wp-1465-small.webp","src":"../media/wp-1465.webp"},{"id":"wp-1477","width":933,"height":1400,"thumb":"../media/wp-1477-small.webp","src":"../media/wp-1477.webp"},{"id":"wp-1474","width":1400,"height":933,"thumb":"../media/wp-1474-small.webp","src":"../media/wp-1474.webp"},{"id":"wp-1467","width":933,"height":1400,"thumb":"../media/wp-1467-small.webp","src":"../media/wp-1467.webp"},{"id":"wp-1473","width":1400,"height":933,"thumb":"../media/wp-1473-small.webp","src":"../media/wp-1473.webp"},{"id":"wp-1461","width":1400,"height":933,"thumb":"../media/wp-1461-small.webp","src":"../media/wp-1461.webp"},{"id":"wp-1469","width":1400,"height":933,"thumb":"../media/wp-1469-small.webp","src":"../media/wp-1469.webp"},{"id":"cover-chaserrugg-2025","width":2500,"height":1614,"thumb":"../media/cover-chaserrugg-2025-small.webp","src":"../media/cover-chaserrugg-2025.webp"}]},{"id":"lissabon-2022","title":"Lissabon","images":[{"id":"wp-1544","width":1400,"height":933,"thumb":"../media/wp-1544-small.webp","src":"../media/wp-1544.jpg"},{"id":"wp-1556","width":933,"height":1400,"thumb":"../media/wp-1556-small.webp","src":"../media/wp-1556.webp"},{"id":"wp-1546","width":1400,"height":933,"thumb":"../media/wp-1546-small.webp","src":"../media/wp-1546.jpg"},{"id":"wp-1542","width":1400,"height":933,"thumb":"../media/wp-1542-small.webp","src":"../media/wp-1542.jpg"},{"id":"wp-1541","width":888,"height":1400,"thumb":"../media/wp-1541-small.webp","src":"../media/wp-1541.jpg"},{"id":"wp-1540","width":933,"height":1400,"thumb":"../media/wp-1540-small.webp","src":"../media/wp-1540.jpg"},{"id":"wp-1537","width":933,"height":1400,"thumb":"../media/wp-1537-small.webp","src":"../media/wp-1537.jpg"},{"id":"wp-1538","width":933,"height":1400,"thumb":"../media/wp-1538-small.webp","src":"../media/wp-1538.jpg"}]},{"id":"nyc-2","title":"NYC 2","images":[{"id":"wp-354","width":1500,"height":1000,"thumb":"../media/wp-354-small.webp","src":"../media/wp-354.webp"},{"id":"wp-355","width":1500,"height":1000,"thumb":"../media/wp-355-small.webp","src":"../media/wp-355.webp"},{"id":"wp-353","width":1500,"height":1000,"thumb":"../media/wp-353-small.webp","src":"../media/wp-353.webp"},{"id":"wp-357","width":1500,"height":1000,"thumb":"../media/wp-357-small.webp","src":"../media/wp-357.webp"},{"id":"wp-356","width":1500,"height":1000,"thumb":"../media/wp-356-small.webp","src":"../media/wp-356.webp"},{"id":"cover-nyc-2","width":3000,"height":2000,"thumb":"../media/cover-nyc-2-small.webp","src":"../media/cover-nyc-2.webp"}]},{"id":"amden","title":"Amden","images":[{"id":"wp-1561","width":1400,"height":933,"thumb":"../media/wp-1561-small.webp","src":"../media/wp-1561.webp"},{"id":"wp-1564","width":933,"height":1400,"thumb":"../media/wp-1564-small.webp","src":"../media/wp-1564.webp"},{"id":"wp-1562","width":1400,"height":933,"thumb":"../media/wp-1562-small.webp","src":"../media/wp-1562.webp"},{"id":"wp-1568","width":933,"height":1400,"thumb":"../media/wp-1568-small.webp","src":"../media/wp-1568.webp"},{"id":"wp-1559","width":933,"height":1400,"thumb":"../media/wp-1559-small.webp","src":"../media/wp-1559.webp"},{"id":"wp-120","width":1500,"height":1000,"thumb":"../media/wp-120-small.webp","src":"../media/wp-120.webp"},{"id":"cover-amden","width":3000,"height":2000,"thumb":"../media/cover-amden-small.webp","src":"../media/cover-amden.webp"},{"id":"wp-1569","width":1400,"height":933,"thumb":"../media/wp-1569-small.webp","src":"../media/wp-1569.webp"}]},{"id":"paris-2025","title":"Paris","images":[{"id":"wp-1352","width":800,"height":1200,"thumb":"../media/wp-1352-small.webp","src":"../media/wp-1352.jpg"},{"id":"wp-1350","width":800,"height":1200,"thumb":"../media/wp-1350-small.webp","src":"../media/wp-1350.jpg"},{"id":"wp-1349","width":800,"height":1200,"thumb":"../media/wp-1349-small.webp","src":"../media/wp-1349.jpg"},{"id":"wp-1358","width":800,"height":1200,"thumb":"../media/wp-1358-small.webp","src":"../media/wp-1358.webp"},{"id":"wp-1357","width":800,"height":1200,"thumb":"../media/wp-1357-small.webp","src":"../media/wp-1357.webp"},{"id":"wp-1346","width":800,"height":1200,"thumb":"../media/wp-1346-small.webp","src":"../media/wp-1346.jpg"},{"id":"wp-1355","width":800,"height":1200,"thumb":"../media/wp-1355-small.webp","src":"../media/wp-1355.webp"},{"id":"wp-1356","width":800,"height":1200,"thumb":"../media/wp-1356-small.webp","src":"../media/wp-1356.jpg"}]},{"id":"hamburg","title":"Hamburg","images":[{"id":"wp-800","width":1500,"height":1000,"thumb":"../media/wp-800-small.webp","src":"../media/wp-800.webp"},{"id":"wp-799","width":1500,"height":1000,"thumb":"../media/wp-799-small.webp","src":"../media/wp-799.webp"},{"id":"wp-772","width":1500,"height":1000,"thumb":"../media/wp-772-small.webp","src":"../media/wp-772.webp"},{"id":"wp-795","width":1500,"height":1000,"thumb":"../media/wp-795-small.webp","src":"../media/wp-795.webp"},{"id":"wp-796","width":1500,"height":1000,"thumb":"../media/wp-796-small.webp","src":"../media/wp-796.jpg"},{"id":"cover-hamburg","width":1500,"height":1000,"thumb":"../media/cover-hamburg-small.webp","src":"../media/cover-hamburg.webp"}]},{"id":"etzel_hirzel-winter-2023","title":"Winter","images":[{"id":"wp-1515","width":1400,"height":1031,"thumb":"../media/wp-1515-small.webp","src":"../media/wp-1515.webp"},{"id":"wp-1508","width":933,"height":1400,"thumb":"../media/wp-1508-small.webp","src":"../media/wp-1508.webp"},{"id":"wp-1514","width":1400,"height":933,"thumb":"../media/wp-1514-small.webp","src":"../media/wp-1514.webp"},{"id":"cover-etzel_hirzel-winter-2023","width":2000,"height":1333,"thumb":"../media/cover-etzel_hirzel-winter-2023-small.webp","src":"../media/cover-etzel_hirzel-winter-2023.webp"},{"id":"wp-1513","width":1400,"height":933,"thumb":"../media/wp-1513-small.webp","src":"../media/wp-1513.webp"},{"id":"wp-1509","width":933,"height":1400,"thumb":"../media/wp-1509-small.webp","src":"../media/wp-1509.webp"},{"id":"wp-1512","width":933,"height":1400,"thumb":"../media/wp-1512-small.webp","src":"../media/wp-1512.webp"},{"id":"wp-1518","width":1400,"height":933,"thumb":"../media/wp-1518-small.webp","src":"../media/wp-1518.webp"}]},{"id":"museum","title":"Museum","images":[{"id":"wp-850","width":1920,"height":1280,"thumb":"../media/wp-850-small.webp","src":"../media/wp-850.webp"},{"id":"wp-848","width":1920,"height":1280,"thumb":"../media/wp-848-small.webp","src":"../media/wp-848.webp"},{"id":"cover-museum","width":1920,"height":1280,"thumb":"../media/cover-museum-small.webp","src":"../media/cover-museum.webp"},{"id":"wp-845","width":1000,"height":1500,"thumb":"../media/wp-845-small.webp","src":"../media/wp-845.webp"},{"id":"wp-846","width":1000,"height":1500,"thumb":"../media/wp-846-small.webp","src":"../media/wp-846.webp"},{"id":"wp-849","width":1000,"height":1500,"thumb":"../media/wp-849-small.webp","src":"../media/wp-849.webp"}]},{"id":"engadin","title":"Engadin","images":[{"id":"wp-604","width":1500,"height":1000,"thumb":"../media/wp-604-small.webp","src":"../media/wp-604.webp"},{"id":"wp-572","width":1500,"height":1000,"thumb":"../media/wp-572-small.webp","src":"../media/wp-572.webp"},{"id":"wp-1249","width":1200,"height":1800,"thumb":"../media/wp-1249-small.webp","src":"../media/wp-1249.jpg"},{"id":"wp-1247","width":1800,"height":1200,"thumb":"../media/wp-1247-small.webp","src":"../media/wp-1247.jpg"},{"id":"wp-1255","width":1772,"height":1181,"thumb":"../media/wp-1255-small.webp","src":"../media/wp-1255.jpg"},{"id":"wp-1231","width":1267,"height":1900,"thumb":"../media/wp-1231-small.webp","src":"../media/wp-1231.jpg"}]},{"id":"oslo","title":"Oslo","images":[{"id":"wp-1229","width":1200,"height":1800,"thumb":"../media/wp-1229-small.webp","src":"../media/wp-1229.webp"},{"id":"wp-1227","width":1233,"height":874,"thumb":"../media/wp-1227-small.webp","src":"../media/wp-1227.webp"},{"id":"wp-1218","width":1043,"height":1661,"thumb":"../media/wp-1218-small.webp","src":"../media/wp-1218.webp"},{"id":"wp-1220","width":1146,"height":1719,"thumb":"../media/wp-1220-small.webp","src":"../media/wp-1220.webp"},{"id":"wp-1206","width":1079,"height":1681,"thumb":"../media/wp-1206-small.webp","src":"../media/wp-1206.webp"},{"id":"wp-1204","width":1200,"height":1800,"thumb":"../media/wp-1204-small.webp","src":"../media/wp-1204.webp"},{"id":"wp-1223","width":1200,"height":1800,"thumb":"../media/wp-1223-small.webp","src":"../media/wp-1223.webp"},{"id":"wp-1224","width":1800,"height":1200,"thumb":"../media/wp-1224-small.webp","src":"../media/wp-1224.webp"}]},{"id":"holland","title":"Holland","images":[{"id":"wp-163","width":1500,"height":1000,"thumb":"../media/wp-163-small.webp","src":"../media/wp-163.webp"},{"id":"wp-161","width":1500,"height":1000,"thumb":"../media/wp-161-small.webp","src":"../media/wp-161.webp"},{"id":"wp-159","width":1500,"height":1000,"thumb":"../media/wp-159-small.webp","src":"../media/wp-159.webp"},{"id":"wp-158","width":1500,"height":1000,"thumb":"../media/wp-158-small.webp","src":"../media/wp-158.webp"},{"id":"cover-holland","width":3000,"height":2000,"thumb":"../media/cover-holland-small.webp","src":"../media/cover-holland.webp"},{"id":"wp-162","width":1500,"height":1000,"thumb":"../media/wp-162-small.webp","src":"../media/wp-162.webp"}]},{"id":"flower","title":"Flower","images":[{"id":"wp-902","width":1000,"height":1500,"thumb":"../media/wp-902-small.webp","src":"../media/wp-902.jpg"},{"id":"wp-904","width":1920,"height":1280,"thumb":"../media/wp-904-small.webp","src":"../media/wp-904.jpg"},{"id":"wp-878","width":1000,"height":1500,"thumb":"../media/wp-878-small.webp","src":"../media/wp-878.webp"},{"id":"wp-856","width":1000,"height":1500,"thumb":"../media/wp-856-small.webp","src":"../media/wp-856.webp"},{"id":"wp-152","width":1500,"height":1000,"thumb":"../media/wp-152-small.webp","src":"../media/wp-152.webp"},{"id":"wp-851","width":1920,"height":1280,"thumb":"../media/wp-851-small.webp","src":"../media/wp-851.webp"},{"id":"wp-149","width":1500,"height":1000,"thumb":"../media/wp-149-small.webp","src":"../media/wp-149.webp"},{"id":"wp-155","width":1500,"height":1000,"thumb":"../media/wp-155-small.webp","src":"../media/wp-155.webp"}]},{"id":"berlin","title":"Berlin","images":[{"id":"wp-613","width":1800,"height":1200,"thumb":"../media/wp-613-small.webp","src":"../media/wp-613.webp"},{"id":"wp-612","width":1800,"height":1200,"thumb":"../media/wp-612-small.webp","src":"../media/wp-612.webp"},{"id":"wp-521","width":1000,"height":1500,"thumb":"../media/wp-521-small.webp","src":"../media/wp-521.webp"},{"id":"wp-528","width":1500,"height":1000,"thumb":"../media/wp-528-small.webp","src":"../media/wp-528.webp"},{"id":"wp-527","width":1000,"height":1500,"thumb":"../media/wp-527-small.webp","src":"../media/wp-527.webp"},{"id":"wp-529","width":1000,"height":1500,"thumb":"../media/wp-529-small.webp","src":"../media/wp-529.webp"}]},{"id":"saas-fee","title":"Saas-Fee","images":[{"id":"wp-423","width":1000,"height":1500,"thumb":"../media/wp-423-small.webp","src":"../media/wp-423.webp"},{"id":"wp-583","width":1500,"height":1000,"thumb":"../media/wp-583-small.webp","src":"../media/wp-583.webp"},{"id":"cover-saas-fee","width":1280,"height":853,"thumb":"../media/cover-saas-fee-small.webp","src":"../media/cover-saas-fee.webp"},{"id":"wp-584","width":1500,"height":1000,"thumb":"../media/wp-584-small.webp","src":"../media/wp-584.webp"},{"id":"wp-585","width":1500,"height":1000,"thumb":"../media/wp-585-small.webp","src":"../media/wp-585.webp"},{"id":"wp-586","width":1500,"height":1000,"thumb":"../media/wp-586-small.webp","src":"../media/wp-586.webp"},{"id":"wp-582","width":1500,"height":1000,"thumb":"../media/wp-582-small.webp","src":"../media/wp-582.webp"},{"id":"wp-424","width":1500,"height":1000,"thumb":"../media/wp-424-small.webp","src":"../media/wp-424.webp"}]},{"id":"helsinki","title":"Helsinki","images":[{"id":"wp-614","width":1450,"height":966,"thumb":"../media/wp-614-small.webp","src":"../media/wp-614.webp"},{"id":"cover-helsinki","width":1280,"height":853,"thumb":"../media/cover-helsinki-small.webp","src":"../media/cover-helsinki.webp"},{"id":"wp-547","width":1000,"height":1500,"thumb":"../media/wp-547-small.webp","src":"../media/wp-547.webp"},{"id":"wp-543","width":1500,"height":1000,"thumb":"../media/wp-543-small.webp","src":"../media/wp-543.webp"},{"id":"wp-622","width":1800,"height":1200,"thumb":"../media/wp-622-small.webp","src":"../media/wp-622.webp"},{"id":"wp-623","width":1200,"height":1800,"thumb":"../media/wp-623-small.webp","src":"../media/wp-623.webp"},{"id":"wp-536","width":1500,"height":1000,"thumb":"../media/wp-536-small.webp","src":"../media/wp-536.webp"},{"id":"wp-532","width":1500,"height":1000,"thumb":"../media/wp-532-small.webp","src":"../media/wp-532.webp"}]}]</script>
 <script>'use strict';
 // Only the private Studio uses this model. No catalogue, media paths or
-// preview state go into the saved plan, only the style, names, stable photo IDs
-// and per-print size overrides.
+// preview state go into the saved plan, only the style, names, wall colours,
+// stable photo IDs and per-print size overrides.
 window.GKGalleryRooms=(()=>{
   const centres=Array(9).fill(null)
   // The unbundled local Studio follows the local viewer. During packaging
@@ -310,6 +338,17 @@ function curate(projects){
     {name:'Rechts',width:4.45,height:2.15},
     {name:'Rückwand',width:2.70,height:1.90}
   ]
+  const paints=['white','cobalt','clay']
+  function wallColor(plan,r,w){
+    const paint=plan?.rooms?.[r]?.colors?.[w]
+    if(paints.includes(paint))return paint
+    // Use the finish behind the prints, below the Kobalt ceiling band.
+    if(plan?.design==='cobalt'){
+      if(w===0&&(r===0||r===3||r===8))return 'cobalt'
+      if((r===0&&w===2)||(r===5&&w===0)||(r===6&&w===3))return 'clay'
+    }
+    return 'white'
+  }
   const listed=projects=>projects.filter(p=>['home','index'].includes(p.visibility??'home')&&Array.isArray(p.images))
   function photos(projects){
     const result=[],ids=new Set(),files=new Set()
@@ -359,6 +398,14 @@ function curate(projects){
     for(const [r,room] of base.rooms.entries()){
       const saved=plan.rooms[r]
       room.name=label(saved.name,room.name)
+      if(Object.hasOwn(saved,'colors')){
+        const colors=saved.colors
+        if(plan.version!==2||!Array.isArray(colors)||colors.length!==walls.length||
+           !walls.every((_,i)=>colors[i]===null||paints.includes(colors[i])))
+          throw Error('Ungültige Wandfarben im Galerieplan.')
+        // Explicit white stays white even if the design changes later.
+        if(colors.some(Boolean))room.colors=colors.slice()
+      }
       room.walls=room.walls.map((wall,i)=>wall.map((_,j)=>{
         const id=saved.walls[i][j]
         if(used.has(id))return null
@@ -385,14 +432,14 @@ function curate(projects){
     const draft=restore(plan,projects)
     return {
       ...(draft.design?{design:draft.design}:{}),
-      rooms:draft.rooms.map(({name})=>({name})),
+      rooms:draft.rooms.map(({name,colors})=>colors?{name,colors}:{name}),
       selection:draft.rooms.map(room=>room.walls.map(wall=>wall.map(id=>{
         const work=byId.get(id)
         return work&&draft.sizes&&Object.hasOwn(draft.sizes,id)?{...work,scale:draft.sizes[id]/100}:work
       }).filter(Boolean)))
     }
   }
-  return {walls,photos,defaults,restore,preview}
+  return {walls,wallColor,photos,defaults,restore,preview}
 })();
 </script>
 <script>'use strict'
@@ -475,8 +522,9 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
             <label for="gp-name" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M3 17l1-4L14.75 2.25l3 3L7 16zM12 5l3 3"/></svg></label>
           </div>
           <span id="gp-count"></span>
+          <div id="gp-room-paint"></div>
         </div>
-        <p class="gp-note" id="gp-instruction">Mit + hinzufügen, zum Verschieben oder Abhängen ein Bild wählen. Auto passt die Bilder an die Wand an. Mit «Alle» verkleinerst du die ganze Gruppe.</p>
+        <p class="gp-note" id="gp-instruction">Mit + hinzufügen, zum Verschieben oder Abhängen ein Bild wählen. «Alle» ändert die Bildgrössen einer Wand. Am Farbpunkt die Wandfarbe wählen, «Auto» folgt dem Stil.</p>
         <div id="gp-walls" aria-describedby="gp-instruction"></div>
         <p id="gp-changes" class="gp-note" role="status"></p>
       </div>
@@ -519,7 +567,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   const styleName=plan=>plan?.design==='cobalt'?'Kobalt':'Weiss'
   // Legacy walls with fewer slots are identical to walls with empty trailing slots.
   const planKey=p=>p&&JSON.stringify([p.design||'white',
-    p.rooms.map(({name,walls})=>[name,walls.map(w=>[w[0],w[1],w[2]])]),
+    p.rooms.map(({name,walls,colors})=>[name,walls.map(w=>[w[0],w[1],w[2]]),colors?.some(Boolean)?colors:null]),
     Object.keys(p.sizes||{}).sort().map(id=>[id,p.sizes[id]])])
   const isLive=()=>!!publishedPlan&&!stale&&planKey(publishedPlan)===planKey(plan)
   const saved=()=>status(isLive()?'Veröffentlicht':revision?(server?'Privat gespeichert':'Lokal geändert'):'Automatische Auswahl')
@@ -698,7 +746,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     const count=imageIds().length
     const detail=automatic?
       'Die Galerie auf '+location.host+' verwendet wieder den Stil «Weiss» und die automatische Bildauswahl. Dein privater Entwurf bleibt erhalten.':
-      'Auf '+location.host+' werden der Stil «'+styleName(plan)+'», die Raumnamen und '+count+(count===1?' Bild':' Bilder')+' sichtbar. Die Projekte bleiben unverändert.'
+      'Auf '+location.host+' werden der Stil «'+styleName(plan)+'», die Wandfarben, die Raumnamen und '+count+(count===1?' Bild':' Bilder')+' sichtbar. Die Projekte bleiben unverändert.'
     ask(automatic?'Automatische Galerie verwenden?':'Galerie veröffentlichen?',detail,
       automatic?'Automatik aktivieren':'Galerie veröffentlichen',()=>{
         if(ticket!==confirmation||disposed||root.hidden||publishing||failed||stale)return
@@ -862,44 +910,48 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     return {width,height,gap,prints}
   }
   const sizeOf=id=>plan.sizes&&Object.hasOwn(plan.sizes,id)?plan.sizes[id]:100
-  let closeSizes
+  let closeMenu
   const sizeLabel=n=>n===100?'Auto':n+' %'
-  function showSizes(trigger,size,choose){
-    if(closeSizes){
+  // Sizes and wall paint share one popup, including the touch and keyboard
+  // behaviour. Only accepting an option writes to the draft.
+  function showMenu(trigger,type,selected,choices,choose,previewChoice){
+    if(closeMenu){
       const toggle=trigger.getAttribute('aria-expanded')==='true'
-      closeSizes()
+      closeMenu()
       if(toggle)return
     }
     const menu=make('div','gp-size-list')
-    menu.id='gp-size-list'
+    menu.id='gp-'+type+'-list'
     menu.setAttribute('role','listbox')
     menu.setAttribute('aria-label',trigger.getAttribute('aria-label'))
     const events=new AbortController()
     const close=(restore=false)=>{
       events.abort()
+      previewChoice?.()
       trigger.setAttribute('aria-expanded','false')
       trigger.removeAttribute('aria-controls')
       menu.remove()
-      closeSizes=null
+      closeMenu=null
       if(restore)trigger.focus({preventScroll:true})
     }
-    closeSizes=close
-    const choices=[100,90,80,70,60,50]
-    if(size&&!choices.includes(size))choices.push(size)
-    const items=choices.sort((a,b)=>b-a).map(n=>{
-      const item=button('gp-size-choice',sizeLabel(n),()=>{
+    closeMenu=close
+    const items=choices.map(({value,label,swatch})=>{
+      const item=button('gp-size-choice',label,()=>{
         close()
-        if(n!==size)choose(n)
-        el('walls').querySelector('[data-size="'+trigger.dataset.size+'"]')?.focus({preventScroll:true})
+        if(value!==selected)choose(value)
+        root.querySelector('[data-'+type+'="'+trigger.dataset[type]+'"]')?.focus({preventScroll:true})
       })
       item.setAttribute('role','option')
-      item.setAttribute('aria-selected',String(n===size))
-      item.dataset.value=n
+      item.setAttribute('aria-selected',String(value===selected))
+      item.dataset.value=value
       item.tabIndex=-1
-      item.textContent=sizeLabel(n)
+      if(swatch)item.append(swatch)
+      item.append(label)
+      if(previewChoice)item.onpointerenter=e=>{if(e.pointerType!=='touch')previewChoice(value)}
       menu.append(item)
       return item
     })
+    if(previewChoice)menu.onpointerleave=()=>previewChoice()
     trigger.setAttribute('aria-expanded','true')
     trigger.setAttribute('aria-controls',menu.id)
     trigger.after(menu)
@@ -933,7 +985,11 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
       const index={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:items.length-1}[e.key]
       if(e.key==='Escape')close(true)
       else if(e.key==='Enter'||e.key===' ')items[i]?.click()
-      else if(Number.isInteger(index))items[(index+items.length)%items.length].focus()
+      else if(Number.isInteger(index)){
+        const next=(index+items.length)%items.length
+        items[next].focus()
+        previewChoice?.(choices[next].value)
+      }
       else return
       e.preventDefault()
       e.stopPropagation()
@@ -942,25 +998,12 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     current.focus({preventScroll:true})
     menu.scrollTop=Math.max(0,current.offsetTop+current.offsetHeight-menu.clientHeight+5)
   }
-  function sizeMenu(ids,w,k){
-    const all=k===undefined,key=w+'-'+(all?'all':k)
-    const size=ids.every(id=>sizeOf(id)===sizeOf(ids[0]))?sizeOf(ids[0]):0
-    const label=size?(all?'Alle · ':'')+sizeLabel(size):'Einzeln'
-    const name=all?model.walls[w].name+' · alle Bilder':describe({r:active,w,k})
-    const trigger=button('gp-size','Bildgrösse · '+name+' · '+label,()=>showSizes(trigger,size,n=>{
-      change(()=>{
-        plan.sizes??={}
-        for(const id of ids){
-          if(n===100)delete plan.sizes[id]
-          else plan.sizes[id]=n
-        }
-      })
-    }))
+  function menuButton(type,key,name,value,choices,choose,previewChoice){
+    const trigger=button('gp-'+type,name,()=>showMenu(trigger,type,value,choices,choose,previewChoice))
     trigger.setAttribute('aria-haspopup','listbox')
     trigger.setAttribute('aria-expanded','false')
-    trigger.dataset.size=key
-    trigger.value=String(size)
-    trigger.textContent=label
+    trigger.dataset[type]=key
+    trigger.value=String(value)
     trigger.onkeydown=e=>{
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){
         e.preventDefault()
@@ -969,13 +1012,74 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     }
     return trigger
   }
+  function sizeMenu(ids,w,k){
+    const all=k===undefined,key=w+'-'+(all?'all':k)
+    const size=ids.every(id=>sizeOf(id)===sizeOf(ids[0]))?sizeOf(ids[0]):0
+    const label=size?(all?'Alle · ':'')+sizeLabel(size):'Einzeln'
+    const name=all?model.walls[w].name+' · alle Bilder':describe({r:active,w,k})
+    const sizes=[100,90,80,70,60,50]
+    if(size&&!sizes.includes(size))sizes.push(size)
+    const choices=sizes.sort((a,b)=>b-a).map(value=>({value,label:sizeLabel(value)}))
+    const trigger=menuButton('size',key,'Bildgrösse · '+name+' · '+label,size,choices,n=>{
+      change(()=>{
+        plan.sizes??={}
+        for(const id of ids){
+          if(n===100)delete plan.sizes[id]
+          else plan.sizes[id]=n
+        }
+      })
+    })
+    trigger.textContent=label
+    return trigger
+  }
+  const paints={auto:'Auto',white:'Weiss',cobalt:'Kobalt',clay:'Terrakotta'}
+  function swatch(tones){
+    const dot=make('span','gp-swatch')
+    dot.setAttribute('aria-hidden','true')
+    for(const tone of new Set(tones)){
+      const band=make('span')
+      band.dataset.tone=tone
+      dot.append(band)
+    }
+    return dot
+  }
+  function paintMenu(r,w){
+    const all=w===undefined
+    const indices=all?model.walls.map((_,i)=>i):[w]
+    const room=plan.rooms[r]
+    const values=indices.map(i=>room.colors?.[i]||'auto')
+    const selected=values.every(v=>v===values[0])?values[0]:'mixed'
+    const label=all?'Alle Wände':model.walls[w].name
+    const name='Wandfarbe · Raum '+num(r)+' · '+label+' · '+(paints[selected]||'Gemischt')
+    const current=indices.map(i=>model.wallColor(plan,r,i))
+    const automatic=indices.map(i=>model.wallColor({design:plan.design,rooms:[]},r,i))
+    const choices=Object.entries(paints).map(([value,label])=>({
+      value,label,swatch:swatch(value==='auto'?automatic:[value])
+    }))
+    const preview=value=>{
+      const views=el('walls').querySelectorAll('.gp-prints')
+      indices.forEach((i,j)=>{
+        if(views[i])views[i].dataset.tone=value==='auto'?automatic[j]:value||current[j]
+      })
+    }
+    const trigger=menuButton('paint',all?'all':w,name,selected,choices,value=>{
+      change(()=>{
+        const colors=room.colors||model.walls.map(()=>null)
+        for(const i of indices)colors[i]=value==='auto'?null:value
+        if(colors.some(Boolean))room.colors=colors
+        else delete room.colors
+      })
+    },preview)
+    trigger.append(swatch(current),label)
+    return trigger
+  }
   function paintWalls(parent,r,destination=false){
     parent.replaceChildren()
     plan.rooms[r].walls.forEach((ids,w)=>{
       const spec=model.walls[w],wall=make('div','gp-wall')
       const heading=make('div','gp-wall-label'),slots=make('div','gp-slots')
       const shown=ids.filter(available)
-      heading.append(make('span','',spec.name),make('span','',shown.length+' / '+ids.length))
+      heading.append(destination?make('span','',spec.name):paintMenu(r,w),make('span','',shown.length+' / '+ids.length))
       if(!destination&&shown.length>1)heading.append(sizeMenu(shown,w))
       wall.append(heading)
       // Draw every wall at the same scale. Empty positions belong to the
@@ -983,6 +1087,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
       const hanging=make('div','gp-hanging')
       if(!destination){
         const view=make('div','gp-prints')
+        view.dataset.tone=model.wallColor(plan,r,w)
         const group=shown.map(id=>({im:photos.get(id).im,scale:sizeOf(id)/100}))
         const fit=fitGalleryWall(spec.width,spec.height,group)
         const frame=model.walls[0]
@@ -1035,11 +1140,12 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   }
   const unavailableMessage='Nicht verfügbare Bilder behalten ihren Platz und fehlen nur in der Vorschau.'
   function paint(message=''){
-    closeSizes?.()
+    closeMenu?.()
     typing=false
     el('design-'+(plan.design||'white')).checked=true
     paintRooms()
     el('number').textContent=num(active)
+    el('room-paint').replaceChildren(paintMenu(active))
     el('name').value=plan.rooms[active].name
     el('name').placeholder=defaults.rooms[active].name
     const works=plan.rooms[active].walls.flat()
@@ -1186,14 +1292,14 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     reconcile(revision||unsaved()?plan:null)
   }
   function dismiss(){
-    closeSizes?.()
+    closeMenu?.()
     confirmation++
     if(picker.open){choice=null;picker.close()}
   }
   // A native dialog stays in the top layer even if its Studio tab is hidden.
   window.addEventListener('hashchange',dismiss)
   function destroy(){
-    closeSizes?.()
+    closeMenu?.()
     disposed=true
     clearTimeout(timer)
     window.removeEventListener('hashchange',dismiss)
@@ -1397,7 +1503,7 @@ void main(){
       float fresnel=pow(1.-abs(dot(n,view)),4.);
       float steel=.14+.49*slope+.20*glint+.14*fresnel+brush;
       c=vec3(.978,.991,1.)*steel*mix(1.,.65,evening);
-    }else if(kind>=17&&kind<=25){
+    }else if(kind>=17&&kind<=27){
       // Materials 17-20 use the original light atlas. The taller entrance,
       // portal returns and skylight reveals use analytic light from the lantern.
       if(kind>=21){
@@ -1408,13 +1514,14 @@ void main(){
         float topLight=.5+.5*smoothstep(2.2,6.84,y);
         float source=clamp(dot(n,normalize(vec3(-1.6,7.4,-.94)-world)),0.,1.);
         float wash=.37+.34*topLight+.22*source+.19*key;
-        if(kind==25){
+        if(kind>=25){
           // Reveal the depth of the loggia and shade the back of its lintel.
           float recess=max(world.x-5.7,-world.z-5.56);
           float opening=1.-smoothstep(.06,.6,recess);
           wash*=(.15+.33*opening+.26*max(0.,n.y))*(1.-.46*smoothstep(4.45,5.78,y));
         }
-        if(kind==22){
+        // The sill shades the east loggia regardless of the chosen paint.
+        if(kind<=23&&world.x>3.119&&world.z<-.44){
           float sill=1.-smoothstep(.0,.22,abs(y-3.86));
           float slot=1.-smoothstep(-.56,-.44,world.z);
           wash*=1.-.09*sill*slot;
@@ -1424,7 +1531,7 @@ void main(){
       float plaster=.04*noise(surf*1.42)+.03*noise(surf*6.)+.026*noise(surf*31.);
       vec3 blue=vec3(.006,.025,.108);
       vec3 paint=vec3(1.13,1.11,1.063);
-      if(kind==18||kind==21)paint=blue;
+      if(kind==18||kind==21||kind==26)paint=blue;
       else if(kind==17||kind==22||kind==25)paint=vec3(.59,.166,.060);
       else if(kind==20){
         float h=world.y-(world.y>7.55?7.6:0.);
@@ -1650,38 +1757,60 @@ function cobaltMaterial(face){
   if(depth>5.69&&room===6)return 17
   return 20
 }
-function cobaltHall(structure){
+// The same four walls used for hanging prints, in the room's own axes.
+// Paint only their upright panels, including lintels and piers. The 60 cm
+// passage between adjacent panels retains its original reveals and lighting.
+function paintedPanel(face,colors,cobalt,original){
+  const [x,y,z,ux,uy,uz,vx,vy,vz,kind]=face
+  if(!(uy||vy)||kind===5)return original
+  const cx=x+(ux+vx)*.5,cy=y+(uy+vy)*.5,cz=z+(uz+vz)*.5
+  const r=roomAt({x:cx,y:cy>=upper.height?upper.height:0,z:cz})
+  if(!colors[r])return original
+  const [mx,mz]=centres[r],dir=direction(r)
+  const side=(cx-mx)*dir,depth=(cz-mz)*dir
+  const onPlane=d=>Math.abs(Math.abs(d)-5.7)<.001
+  const wall=onPlane(depth)?(depth<0?0:3):onPlane(side)?(side<0?1:2):-1
+  const paint=colors[r][wall]
+  if(paint==='white')return cobalt?19:0
+  if(paint==='cobalt')return 18
+  if(paint==='clay')return 17
+  return original
+}
+function cobaltHall(structure,colors=[]){
   const put=(p,u,v,mat)=>quad(structure,p,u,v,mat)
   const wallX=(x,a,b,y,h,m)=>put([x,y,a],[0,h-y,0],[0,0,b-a],m)
   const wallZ=(z,a,b,y,h,m)=>put([a,y,z],[b-a,0,0],[0,h-y,0],m)
   const slab=(a,b,y,c,d,m)=>put([a,y,c],[0,0,d-c],[b-a,0,0],m)
   const roof=cobaltHeights[0],head=3.86,ledge=5.78,front=-5.56
-  // The cobalt plane runs uninterrupted up to the light well. A recessed
-  // loggia turns the corner above the east prints, behind a clay parapet.
-  wallZ(-5.7,-5.7,3.12,0,roof,21)
+  // This taller hall uses analytic lighting. The right wall wraps around
+  // the loggia, whose recess uses the same paint with deeper shading.
+  const paint=(i,auto)=>colors[i]==='white'?23:colors[i]==='cobalt'?21:colors[i]==='clay'?22:auto
+  const main=paint(0,21),left=paint(1,23),right=paint(2,22),back=paint(3,23)
+  const recess=right===21?26:right===23?27:25
+  wallZ(-5.7,-5.7,3.12,0,roof,main)
   for(const [bottom,top] of [[0,head],[ledge,roof]]){
-    wallX(3.12,front,-5.7,bottom,top,22)
-    wallZ(front,3.12,5.7,bottom,top,22)
-    wallX(5.7,-.56,front,bottom,top,22)
+    wallX(3.12,front,-5.7,bottom,top,right)
+    wallZ(front,3.12,5.7,bottom,top,right)
+    wallX(5.7,-.56,front,bottom,top,right)
   }
   for(const h of [head,ledge]){
-    slab(3.12,6.035,h,h===head?-6.32:front,h===head?front:-6.32,25)
-    slab(5.7,6.035,h,h===head?front:-.56,h===head?-.56:front,25)
+    slab(3.12,6.035,h,h===head?-6.32:front,h===head?front:-6.32,recess)
+    slab(5.7,6.035,h,h===head?front:-.56,h===head?-.56:front,recess)
   }
-  wallX(3.12,-6.32,-5.7,head,ledge,25)
-  wallZ(-6.32,3.12,6.035,head,ledge,25)
-  wallX(6.035,-.56,-6.32,head,ledge,25)
-  wallZ(-.56,6.035,5.7,head,ledge,25)
+  wallX(3.12,-6.32,-5.7,head,ledge,recess)
+  wallZ(-6.32,3.12,6.035,head,ledge,recess)
+  wallX(6.035,-.56,-6.32,head,ledge,recess)
+  wallZ(-.56,6.035,5.7,head,ledge,recess)
   // Keep the original 3.60 m and 3.70 m openings, including their jambs.
-  wallX(5.7,.05,-.56,0,roof,22)
-  wallX(5.7,3.65,.05,head,roof,22)
-  wallX(5.7,5.7,3.65,0,roof,22)
-  wallX(-5.7,-5.7,.05,0,roof,23)
-  wallX(-5.7,.05,3.65,head,roof,23)
-  wallX(-5.7,3.65,5.7,0,roof,23)
-  wallZ(5.7,-1.85,-5.7,0,roof,23)
-  wallZ(5.7,1.85,-1.85,head,roof,23)
-  wallZ(5.7,5.7,1.85,0,roof,23)
+  wallX(5.7,.05,-.56,0,roof,right)
+  wallX(5.7,3.65,.05,head,roof,right)
+  wallX(5.7,5.7,3.65,0,roof,right)
+  wallX(-5.7,-5.7,.05,0,roof,left)
+  wallX(-5.7,.05,3.65,head,roof,left)
+  wallX(-5.7,3.65,5.7,0,roof,left)
+  wallZ(5.7,-1.85,-5.7,0,roof,back)
+  wallZ(5.7,1.85,-1.85,head,roof,back)
+  wallZ(5.7,5.7,1.85,0,roof,back)
   // Thick skylight reveals and opal glazing sit entirely below the deck.
   slab(-5.7,-4.8,roof,5.7,-5.7,23)
   slab(3.12,5.7,roof,5.7,front,23)
@@ -1733,6 +1862,11 @@ function fitGalleryWall(maxW,maxH,group){
 function buildScene(bake,projects,design='white',galleryPlan=null){
   const hanging=publishedHanging(galleryPlan,projects)
   const cobalt=design==='cobalt'||hanging?.design==='cobalt'
+  // A published plan and the in-memory Studio preview supply the same
+  // optional room colours. Missing paints retain the architecture's finish.
+  const colors=(hanging&&galleryPlan.version===2?galleryPlan.rooms:rooms).map(({colors})=>
+    Array.isArray(colors)&&colors.length===4?colors:undefined)
+  const painted=colors.some(row=>row?.some(c=>c==='white'||c==='clay'||c==='cobalt'))
   const rim=.016,front=.070
   const draws=[],works=[],structure=[],frames=[],walls=[],selection=hanging?.selection??curate(projects)
   for(const face of bake.faces){
@@ -1740,11 +1874,11 @@ function buildScene(bake,projects,design='white',galleryPlan=null){
     const [material,x,y,w,h]=face.slice(9)
     const mat=cobalt?cobaltMaterial(face):material
     if(mat==null)continue
-    quad(structure,face.slice(0,3),face.slice(3,6),face.slice(6,9),mat,
+    quad(structure,face.slice(0,3),face.slice(3,6),face.slice(6,9),painted?paintedPanel(face,colors,cobalt,mat):mat,
       [x,y,w,h].map(i=>i/bake.size))
   }
   if(cobalt){
-    cobaltHall(structure)
+    cobaltHall(structure,colors[0])
     cobaltStair(structure,bake)
   }
   draws.push({vertices:structure})
@@ -1803,14 +1937,14 @@ function buildScene(bake,projects,design='white',galleryPlan=null){
     stops.push(r*steps)
     for(let i=1;i<steps;i++)if(groups[wallOrder[i]].length)stops.push(r*steps+i)
   }
-  const meter=cobalt?cobaltMeter(draws,works):null
+  const meter=cobalt||painted?wallMeter(draws,works):null
   const startRoom=hanging&&works.length?works[0].room:0
   return {draws,works,walls,blocks,seats,labels,stops,cobalt,meter,startRoom}
 }
 // Test only the small patch behind each control. Nearby triangles in the
 // static mesh share a bounding box, so a ray in the galleries skips the
 // thousands of triangles on the curling stair. No GPU pixels are read back.
-function cobaltMeter(draws,works){
+function wallMeter(draws,works){
   const batches=[],photos=new Map(works.map(work=>[work.key,work]))
   const stride=9,batch=16*6*stride
   for(const {vertices:v,textures,blend} of draws){
@@ -1869,7 +2003,7 @@ function cobaltMeter(draws,works){
     }
     // Match the two blue friezes in the shader in floor-relative metres.
     if(kind===20&&h-(h>7.55?upper.height:0)>=3.86)return 52
-    if([4,5,8,18,21,25].includes(kind))return 48
+    if([4,5,8,18,21,25,26,27].includes(kind))return 48
     if(kind===17||kind===22)return 151-94*evening
     if(kind>=30&&kind<=34)return 210-52*evening
     return 214-151*evening
@@ -2671,7 +2805,7 @@ function open({dialog,projects,media,close,started=performance.now(),design='whi
     const b=viewBox().getBoundingClientRect()
     measured=hud.filter(el=>!el.hidden).map(el=>{
       const rect=el.getBoundingClientRect()
-      const span=scene.cobalt&&rect.width>54?.6*rect.width/b.width:0
+      const span=scene.meter&&rect.width>54?.6*rect.width/b.width:0
       return {el,x:2*(rect.left+rect.width/2-b.left)/b.width-1,y:1-2*(rect.top+rect.height/2-b.top)/b.height,span}
     })
   }
@@ -3060,13 +3194,13 @@ function open({dialog,projects,media,close,started=performance.now(),design='whi
     const changed=room!==roomAt(pose)
     selectRoom(roomAt(pose))
     if(changed)measure()
-    if(!scene.cobalt&&(now-lastContrast>64||!tour&&!keys.size)){contrast();lastContrast=now}
+    if(!scene.meter&&(now-lastContrast>64||!tour&&!keys.size)){contrast();lastContrast=now}
     try{
       if(gpu.draw(camera,marker,evening,visibleFraction)&&!wait.hidden){
         wait.hidden=true
         arrive(canvas)
       }
-      if(scene.cobalt&&wait.hidden)contrast(camera)
+      if(scene.meter&&wait.hidden)contrast(camera)
     }
     catch(error){fallback(error);return}
     if(!wait.hidden&&!tour)return
