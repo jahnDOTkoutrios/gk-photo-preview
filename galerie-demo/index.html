@@ -155,7 +155,10 @@ dialog,#login{border-radius:22px}
 @media(hover:hover){#gallery-view .gp-paint:hover{background:#e9e9e6}}
 .gp-swatch{width:16px;height:16px;display:flex;border-radius:50%;overflow:hidden;flex:none;position:relative}
 .gp-swatch>span{flex:1;background:var(--gp-paint)}
-.gp-swatch::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.gp-swatch::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0002}
+.gp-swatch:has(>[data-tone=frame]){border-radius:2px}
+.gp-swatch>[data-tone=frame]{background:transparent;border:3px solid var(--gp-frame);box-shadow:inset 0 0 0 1px #0002}
+.gp-accent .gp-swatch>[data-tone=frame]{border-width:5px}
 #gallery-view [data-tone=white]{--gp-paint:#fff}
 #gallery-view [data-tone=cobalt]{--gp-paint:var(--gp-cobalt)}
 #gallery-view [data-tone=clay]{--gp-paint:var(--gp-clay)}
@@ -176,20 +179,27 @@ dialog,#login{border-radius:22px}
 }
 @media(prefers-reduced-motion:reduce){.gp-size-list{animation:none}#gallery-view :is(.gp-size,.gp-paint)::after,.gp-prints[data-tone]{transition:none}}
 .gp-print,.gp-hung{position:relative;display:block;min-height:0;outline:1px solid transparent;outline-offset:2px;transition:outline-color .15s,opacity .15s}
-.gp-hung{flex:none;background:white;box-shadow:0 0 0 .65px #272727,0 2px 3px #0002,0 5px 11px #0001}
+.gp-hung{flex:none;background:white;box-shadow:0 0 0 .65px var(--gp-frame),0 2px 3px #0002,0 5px 11px #0001}
 .gp-print{width:36%;height:42px;padding:5px;border-radius:8px}
 .gp-print img,.gp-hung img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.gp-print[draggable=true],.gp-hung[draggable=true]{cursor:grab}
+#gp-walls :is(.gp-print:not(.gp-vacant),.gp-hung){cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#gp-walls .gp-print:not(.gp-vacant){touch-action:none}
 .gp-print:disabled{opacity:.3}
-:is(.gp-print,.gp-hung):is(:focus-visible,[aria-pressed=true],[data-drop]),.gp-option:is(:focus-visible,[aria-pressed=true]) img{outline:2px solid var(--ink);outline-offset:2px}
+:is(.gp-print,.gp-hung):is(:focus-visible,[aria-pressed=true]),.gp-option:is(:focus-visible,[aria-pressed=true]) img{outline:2px solid var(--ink);outline-offset:2px}
 .gp-print.gp-vacant{display:grid;place-items:center;width:100%;border:1px dashed #aaa9a3;background:#f4f4f1}
-.gp-vacant::before{content:"";display:block;width:18px;height:18px;background:linear-gradient(currentColor 0 0) 50% 50% / 1px 100% no-repeat,linear-gradient(currentColor 0 0) 50% 50% / 100% 1px no-repeat}
+.gp-vacant svg{pointer-events:none}
 .gp-print.gp-missing{border-color:#9e7940;background:#faf6ed}
-.gp-missing::before{content:"!";border-radius:50%;border:1px solid currentColor;background:none;color:#795620;font-size:13px;line-height:18px}
-.gp-dragging{opacity:.35}
-:is(.gp-print,.gp-hung)[data-drop]::after{content:attr(data-drop);pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:20px;padding:6px 10px;background:var(--ink);color:white;font-size:12px;z-index:1}
+.gp-missing::before{content:"!";display:block;width:18px;height:18px;border-radius:50%;border:1px solid currentColor;color:#795620;font-size:13px;line-height:18px}
+.gp-ghost{position:fixed;z-index:1000;top:0;left:0;pointer-events:none;width:auto;height:auto;max-height:76px;max-width:94px;box-shadow:0 2px 5px #0002,0 8px 18px #0002;opacity:.92}
+#gp-walls.gp-sorting,#gp-walls.gp-sorting *{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.gp-dragging{opacity:.28}
+#gp-walls :is(.gp-slot,.gp-prints){position:relative}
+#gp-walls [data-insert]::after{content:"";position:absolute;inset:-2px auto -2px -5px;width:2px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 1px #fff9;pointer-events:none}
+#gp-walls [data-insert=after]::after{left:auto;right:-5px}
+#gp-walls [data-drop]{box-shadow:0 0 0 1px white,0 0 0 2px var(--ink)}
+#gp-walls [data-drop]::after{content:attr(data-drop);pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:20px;padding:6px 10px;background:var(--ink);color:white;font-size:12px;z-index:1}
 @media(hover:hover){
- :is(.gp-print,.gp-hung):enabled:hover,.gp-option:enabled:hover img{outline-color:var(--ink)}
+ #gp-walls:not(.gp-sorting) :is(.gp-print,.gp-hung):enabled:hover,.gp-destinations .gp-print:enabled:hover,.gp-option:enabled:hover img{outline-color:var(--ink)}
 }
 
 /* One picker for both mouse and touch. Occupied photos keep a visible
@@ -409,13 +419,13 @@ function curate(projects){
     if(plan.design==='cobalt')base.design=plan.design
     if(Object.hasOwn(plan,'palette')){
       const palette=plan.palette
-      // Keep the two shared finishes independent of where they are used.
+      // Frame colour is global, independent of each wall's paint choice.
       // A palette may be saved before hanging or painting the first wall.
       const proto=palette&&Object.getPrototypeOf(palette)
       const valid=palette&&typeof palette==='object'&&!Array.isArray(palette)&&
         (proto===null||Object.getPrototypeOf(proto)===null)&&
         Object.keys(palette).length>0&&Object.entries(palette).every(([key,hex])=>
-          (key==='cobalt'||key==='clay')&&typeof hex==='string'&&/^#[0-9a-f]{6}$/.test(hex))
+          ['cobalt','clay','frame'].includes(key)&&typeof hex==='string'&&/^#[0-9a-f]{6}$/.test(hex))
       if(plan.version!==2||!valid)throw Error('Ungültige Farbpalette im Galerieplan.')
       base.palette={...palette}
     }
@@ -495,16 +505,18 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     return b
   }
   const paints={auto:'Auto',white:'Weiss',cobalt:'Accent 1',clay:'Accent 2'}
-  const defaultPalette={cobalt:'#243d70',clay:'#ce9069'}
-  const accents=Object.keys(defaultPalette)
-  const accentRow=tone=>`
+  const defaultPalette={cobalt:'#243d70',clay:'#ce9069',frame:'#1d1b18'}
+  const paletteKeys=Object.keys(defaultPalette)
+  const paletteLabels={...paints,frame:'Bilderrahmen'}
+  const paletteSwatch=tone=>`<span class="gp-swatch" aria-hidden="true"><span data-tone="${tone}"></span></span>`
+  const paletteRow=tone=>`
     <div class="gp-accent">
       <label>
-        <span class="gp-swatch"><span data-tone="${tone}"></span></span>
-        ${paints[tone]}
+        ${paletteSwatch(tone)}
+        ${paletteLabels[tone]}
         <input id="gp-color-${tone}" type="color" value="${defaultPalette[tone]}">
       </label>
-      <input id="gp-hex-${tone}" type="text" aria-label="${paints[tone]} · Hex" spellcheck="false"
+      <input id="gp-hex-${tone}" type="text" aria-label="${paletteLabels[tone]} · Hex" spellcheck="false"
         autocomplete="off" autocapitalize="off" aria-describedby="gp-hex-help">
     </div>`
   // The same view through the doorway makes the two finishes easy to compare.
@@ -521,7 +533,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
         <path d="M67 6L77 10V53L67 58Z" fill="#24180c" opacity=".25"/>
         <path d="M67 6H131V10H77Z" fill="#24180c" opacity=".19"/>
         <path d="M131 6L126 10V53L131 58ZM131 58L150 72H137L125 53Z" fill="#fff" opacity=".22"/>
-        <path d="M110 33H90V23H110Z" fill="#f7f5ec" stroke="#171717" stroke-width=".8"/>
+        <path d="M110 33H90V23H110Z" fill="#f7f5ec" stroke="var(--gp-frame)" stroke-width=".8"/>
         <path d="M91 32L96 28L101 30L109 26V32Z" fill="#505257"/>
         <path d="M33 63H58L62 64H29Z" fill="#201b17" opacity=".14"/>
         <path d="M35 59V63M56 59V63" stroke="#665141" stroke-width="1.4"/>
@@ -555,9 +567,9 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
           <div>${finish('white','Weiss')}${finish('cobalt','Kobalt')}</div>
         </fieldset>
         <details id="gp-palette">
-          <summary>Akzentfarben <span class="gp-swatch"><span data-tone="cobalt"></span></span><span class="gp-swatch"><span data-tone="clay"></span></span></summary>
+          <summary>Wände und Rahmen ${paletteKeys.map(paletteSwatch).join('')}</summary>
           <p class="gp-note">Gilt für alle Räume dieser Galerie.</p>
-          ${accents.map(accentRow).join('')}
+          ${paletteKeys.map(paletteRow).join('')}
           <p class="gp-note" id="gp-hex-help" hidden>Sechs Hex-Ziffern eingeben, z. B. #243D70.</p>
           <button type="button" id="gp-palette-reset" hidden>Standardfarben wiederherstellen</button>
         </details>
@@ -575,7 +587,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
           <span id="gp-count"></span>
           <div id="gp-room-paint"></div>
         </div>
-        <p class="gp-note" id="gp-instruction">Mit + hinzufügen, zum Verschieben oder Abhängen ein Bild wählen. «Alle» ändert die Bildgrössen einer Wand. Am Farbpunkt die Wandfarbe wählen, «Auto» folgt dem Stil.</p>
+        <p class="gp-note" id="gp-instruction">Bilder zum Anordnen ziehen, auf dem Handy kurz gedrückt halten. Mit + hinzufügen, zum Verschieben oder Abhängen ein Bild wählen.</p>
         <div id="gp-walls" aria-describedby="gp-instruction"></div>
         <p id="gp-changes" class="gp-note" role="status"></p>
       </div>
@@ -607,7 +619,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   let projects,photos,defaults,plan,revision=0,active=0,history=[],typing=false
   let loading,saving,timer,unconfirmed,dirty=false,failed=false,disposed=false
   let publishedRevision,publishedPlan,savedKey,publishing,stale=false,confirmation=0
-  let dragged,source,choice,moving,placements
+  let source,choice,moving,placements
   const picker=el('picker')
   const status=text=>{el('status').textContent=text}
   const unsaved=()=>!!(dirty||saving||publishing)
@@ -617,7 +629,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   const missing=id=>!!id&&!available(id)
   const styleName=plan=>plan?.design==='cobalt'?'Kobalt':'Weiss'
   // Legacy walls with fewer slots are identical to walls with empty trailing slots.
-  const planKey=p=>p&&JSON.stringify([p.design||'white',...accents.map(key=>p.palette?.[key]),
+  const planKey=p=>p&&JSON.stringify([p.design||'white',...paletteKeys.map(key=>p.palette?.[key]),
     p.rooms.map(({name,walls,colors})=>[name,walls.map(w=>[w[0],w[1],w[2]]),colors?.some(Boolean)?colors:null]),
     Object.keys(p.sizes||{}).sort().map(id=>[id,p.sizes[id]])])
   const isLive=()=>!!publishedPlan&&!stale&&planKey(publishedPlan)===planKey(plan)
@@ -797,7 +809,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     const count=imageIds().length
     const detail=automatic?
       'Die Galerie auf '+location.host+' verwendet wieder den Stil «Weiss» und die automatische Bildauswahl. Dein privater Entwurf bleibt erhalten.':
-      'Auf '+location.host+' werden der Stil «'+styleName(plan)+'», die Wandfarben, die Raumnamen und '+count+(count===1?' Bild':' Bilder')+' sichtbar. Die Projekte bleiben unverändert.'
+      'Auf '+location.host+' werden der Stil «'+styleName(plan)+'», die Wandfarben, die Rahmenfarbe, die Raumnamen und '+count+(count===1?' Bild':' Bilder')+' sichtbar. Die Projekte bleiben unverändert.'
     ask(automatic?'Automatische Galerie verwenden?':'Galerie veröffentlichen?',detail,
       automatic?'Automatik aktivieren':'Galerie veröffentlichen',()=>{
         if(ticket!==confirmation||disposed||root.hidden||publishing||failed||stale)return
@@ -918,32 +930,168 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     change(()=>{put(from,b);put(to,a);active=to.r})
     el('changes').textContent=a&&b?'Bilder getauscht.':'Bild verschoben.'
   }
-  function dragSlot(node,slot){
-    node.draggable=available(value(slot))
-    node.ondragstart=e=>{
-      dragged=slot
-      e.dataTransfer.setData('text/plain',describe(slot))
-      e.dataTransfer.effectAllowed='move'
+  // Dragging changes the private plan only on release. The large prints omit
+  // empty slots, so use the actual slot number rather than the child index.
+  const walls=el('walls')
+  let cancelDrag
+  function dropAt(from,x,y){
+    const hit=document.elementFromPoint(x,y)
+    const wall=hit?.closest('.gp-wall')
+    if(!wall||!walls.contains(wall)||hit.closest('.gp-wall-label'))return
+    const {r}=from,w=+wall.dataset.wall,ids=plan.rooms[r].walls[w]
+    const cell=hit.closest('.gp-slot')
+    const target=cell?.querySelector('.gp-print')||hit.closest('.gp-hung')
+    const k=target?+target.dataset.position:-1
+    const local=w===from.w
+    if(target){
+      if(local&&k===from.k||missing(ids[k]))return
+      // A direct cross-wall drop is a swap even if both walls are full.
+      if(!local||!ids[k])return {node:cell||target,kind:ids[k]?'Tauschen':'Verschieben',slot:{r,w,k}}
+    }
+    const indices=ids.map((id,i)=>available(id)?i:-1).filter(i=>i>=0)
+    const order=indices.map(i=>ids[i])
+    const prints=[...wall.querySelectorAll('.gp-hung')]
+    let at
+    if(target){
+      // Same wall: dropping onto the third photograph moves the first to
+      // third and slides the two neighbours along without reversing them.
+      at=indices.indexOf(k)+(from.k<k?1:0)
+    }else{
+      at=prints.filter(node=>{
+        const rect=node.getBoundingClientRect()
+        return x>rect.left+rect.width/2
+      }).length
+    }
+    const old=local?indices.indexOf(from.k):-1
+    if(local){
+      if(at===old||at===old+1)return
+      order.splice(old,1)
+    }else{
+      const free=ids.findIndex(id=>!id)
+      if(free<0)return
+      if(!indices.length)return {node:wall.querySelector('.gp-prints'),kind:'Verschieben',slot:{r,w,k:free}}
+      indices.push(free)
+      indices.sort((a,b)=>a-b)
+    }
+    const node=cell||prints[at]||prints.at(-1)
+    const edge=cell?(from.k<k?'after':'before'):prints[at]?'before':'after'
+    const insertAt=local&&old<at?at-1:at
+    order.splice(insertAt,0,value(from))
+    return {node,edge,place:()=>{
+      if(!local)put(from,null)
+      indices.forEach((i,j)=>{ids[i]=order[j]})
+    }}
+  }
+  function startDrag(node,slot,start){
+    if(cancelDrag||publishing||start.button>0||start.isPrimary===false)return
+    const touch=start.type==='touchstart'
+    if(touch&&start.touches.length!==1)return
+    const point=touch?start.touches[0]:start
+    const listeners=new AbortController(),options={signal:listeners.signal}
+    let x=point.clientX,y=point.clientY,ghost,marker,frame,hold,moved=false
+    function clearMarker(){
+      if(!marker)return
+      delete marker.dataset.drop
+      delete marker.dataset.insert
+      marker=null
+    }
+    function track(){
+      ghost.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-125%)'
+      if(!moved)return
+      const drop=dropAt(slot,x,y)
+      clearMarker()
+      if(drop){
+        marker=drop.node
+        if(drop.edge)marker.dataset.insert=drop.edge
+        else marker.dataset.drop=drop.kind
+      }
+      const top=Math.max(0,document.querySelector('header')?.getBoundingClientRect().bottom||0)+48
+      const dy=y<top?-Math.min(14,(top-y)/3):y>innerHeight-52?Math.min(14,(y-innerHeight+52)/3):0
+      if(dy){
+        window.scrollBy(0,dy)
+        frame=requestAnimationFrame(track)
+      }
+    }
+    function lift(){
+      hold=null
+      closeMenu?.()
+      ghost=node.querySelector('img').cloneNode()
+      ghost.className='gp-ghost'
+      ghost.loading='eager'
+      ghost.setAttribute('aria-hidden','true')
+      document.body.append(ghost)
+      walls.classList.add('gp-sorting')
       node.classList.add('gp-dragging')
+      if(!touch)node.setPointerCapture?.(start.pointerId)
+      if(!moved)track()
     }
-    node.ondragover=e=>{
-      if(!dragged||same(slot,dragged))return
-      e.preventDefault()
-      e.dataTransfer.dropEffect='move'
-      node.dataset.drop=missing(value(slot))?'Ersetzen':value(slot)?'Tauschen':'Verschieben'
+    function move(event){
+      if(!touch&&event.pointerId!==start.pointerId)return
+      if(touch&&(!event.cancelable||event.touches.length!==1))return finish()
+      const p=touch?event.touches[0]:event
+      x=p.clientX;y=p.clientY
+      if(!moved&&Math.hypot(x-point.clientX,y-point.clientY)<6){
+        if(ghost&&event.cancelable)event.preventDefault()
+        return
+      }
+      if(hold)return finish() // A quick swipe on the large print scrolls.
+      moved=true
+      if(!ghost)lift()
+      if(event.cancelable)event.preventDefault()
+      cancelAnimationFrame(frame)
+      track()
     }
-    node.ondragleave=()=>{delete node.dataset.drop}
-    node.ondragend=()=>{
-      dragged=null
+    function finish(event){
+      if(event?.pointerId!=null&&event.pointerId!==start.pointerId)return
+      listeners.abort()
+      cancelDrag=null
+      clearTimeout(hold)
+      cancelAnimationFrame(frame)
+      if(!ghost)return
+      const release=event?.type==='touchend'?event.changedTouches[0]:event?.type==='pointerup'?event:null
+      const drop=moved&&release&&dropAt(slot,release.clientX,release.clientY)
+      if(touch&&event?.cancelable)event.preventDefault()
+      if(!touch&&node.hasPointerCapture?.(start.pointerId))node.releasePointerCapture(start.pointerId)
+      clearMarker()
+      ghost.remove()
       node.classList.remove('gp-dragging')
-      el('walls').querySelectorAll('[data-drop]').forEach(n=>delete n.dataset.drop)
+      walls.classList.remove('gp-sorting')
+      // The release can synthesize a click on the print under the finger.
+      const click=new AbortController()
+      walls.addEventListener('click',e=>{if(e.detail){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,once:true,signal:click.signal})
+      walls.addEventListener('pointerdown',()=>click.abort(),{capture:true,once:true,signal:click.signal})
+      setTimeout(()=>click.abort(),350)
+      if(drop?.slot)exchange(slot,drop.slot)
+      if(drop?.place){
+        change(drop.place)
+        el('changes').textContent='Bild verschoben.'
+      }
     }
-    node.ondrop=e=>{
-      if(!dragged)return
-      e.preventDefault()
-      exchange(dragged,slot)
-      dragged=null
+    cancelDrag=()=>finish()
+    window.addEventListener('blur',cancelDrag,options)
+    window.addEventListener('keydown',e=>{if(e.key==='Escape')finish()},options)
+    if(touch){
+      hold=setTimeout(lift,280)
+      window.addEventListener('touchstart',e=>{if(e.touches.length>1)finish()},options)
+      window.addEventListener('touchmove',move,{...options,passive:false})
+      window.addEventListener('touchend',finish,{...options,passive:false})
+      window.addEventListener('touchcancel',finish,options)
+    }else{
+      window.addEventListener('pointermove',move,options)
+      window.addEventListener('pointerup',finish,options)
+      window.addEventListener('pointercancel',finish,options)
+      node.addEventListener('lostpointercapture',finish,options)
     }
+  }
+  function dragSlot(node,slot){
+    node.dataset.position=slot.k
+    if(!available(value(slot)))return
+    const large=node.classList.contains('gp-hung')
+    node.addEventListener('pointerdown',e=>{
+      if(!large||e.pointerType!=='touch')startDrag(node,slot,e)
+    })
+    if(large)node.addEventListener('touchstart',e=>startDrag(node,slot,e),{passive:true})
+    node.ondragstart=e=>e.preventDefault()
   }
   // Physical hanging area in metres. Size overrides use the common automatic
   // height as a ceiling, so making one print smaller never enlarges another.
@@ -1085,24 +1233,25 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   }
   // Walls store a paint name. A single colour change updates every use,
   // including the automatic accents, without touching any wall assignments.
-  const accent=tone=>plan.palette?.[tone]||defaultPalette[tone]
+  const paletteColor=tone=>plan.palette?.[tone]||defaultPalette[tone]
   function tint(tone,hex){
+    root.style.setProperty('--gp-'+tone,hex)
+    if(tone==='frame')return
     const [r,g,b]=hex.slice(1).match(/../g).map(pair=>{
       const v=parseInt(pair,16)/255
       return v<=.04045?v/12.92:((v+.055)/1.055)**2.4
     })
-    root.style.setProperty('--gp-'+tone,hex)
     root.style.setProperty('--gp-'+tone+'-ink',.2126*r+.7152*g+.0722*b>.179?'#111':'#fff')
   }
-  function showAccent(tone,hex){
+  function showColor(tone,hex){
     tint(tone,hex)
     el('color-'+tone).value=hex
     el('hex-'+tone).value=hex.toUpperCase()
     el('hex-'+tone).removeAttribute('aria-invalid')
     el('hex-help').hidden=true
   }
-  function setAccent(tone,hex){
-    if(hex===accent(tone))return showAccent(tone,hex)
+  function setColor(tone,hex){
+    if(hex===paletteColor(tone))return showColor(tone,hex)
     change(()=>{
       plan.palette??={}
       if(hex===defaultPalette[tone])delete plan.palette[tone]
@@ -1110,7 +1259,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
       if(!Object.keys(plan.palette).length)delete plan.palette
     })
   }
-  for(const tone of accents){
+  for(const tone of paletteKeys){
     const color=el('color-'+tone),field=el('hex-'+tone)
     const value=()=>{
       const hex=field.value.trim().replace(/^#/,'').toLowerCase()
@@ -1121,24 +1270,24 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
       tint(tone,color.value)
       field.value=color.value.toUpperCase()
     }
-    color.onchange=()=>setAccent(tone,color.value)
+    color.onchange=()=>setColor(tone,color.value)
     field.onfocus=()=>field.select()
     field.oninput=()=>{
       const hex=value()
       field.setAttribute('aria-invalid',String(!hex))
       el('hex-help').hidden=!!hex
-      tint(tone,hex||accent(tone))
-      color.value=hex||accent(tone)
+      tint(tone,hex||paletteColor(tone))
+      color.value=hex||paletteColor(tone)
     }
-    field.onchange=()=>setAccent(tone,value()||accent(tone))
+    field.onchange=()=>setColor(tone,value()||paletteColor(tone))
     field.onkeydown=event=>{
       if(event.key==='Escape'){
         event.preventDefault()
-        showAccent(tone,accent(tone))
+        showColor(tone,paletteColor(tone))
         field.blur()
       }else if(event.key==='Enter'){
         event.preventDefault()
-        if(value()){setAccent(tone,value());field.blur()}
+        if(value()){setColor(tone,value());field.blur()}
       }
     }
   }
@@ -1188,6 +1337,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     plan.rooms[r].walls.forEach((ids,w)=>{
       const spec=model.walls[w],wall=make('div','gp-wall')
       const heading=make('div','gp-wall-label'),slots=make('div','gp-slots')
+      wall.dataset.wall=w
       const shown=ids.filter(available)
       heading.append(destination?make('span','',spec.name):paintMenu(r,w),make('span','',shown.length+' / '+ids.length))
       if(!destination&&shown.length>1)heading.append(sizeMenu(shown,w))
@@ -1230,8 +1380,12 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
         const tile=button('gp-print',label,()=>destination?pick(tile,{slot}):openPicker(slot))
         tile.dataset.slot=w+'-'+k
         if(photo)tile.append(thumbnail(photo))
-        else tile.classList.add('gp-vacant')
-        if(missing(id))tile.classList.add('gp-missing')
+        else{
+          tile.classList.add('gp-vacant')
+          if(missing(id))tile.classList.add('gp-missing')
+          // One stroke keeps both arms the same weight at fractional zoom.
+          else tile.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 19 19"><path stroke="currentColor" stroke-width="1" d="M.5 9.5h18M9.5 .5v18"/></svg>'
+        }
         if(destination){
           tile.disabled=same(source,slot)
           tile.setAttribute('aria-pressed','false')
@@ -1250,10 +1404,11 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   }
   const unavailableMessage='Nicht verfügbare Bilder behalten ihren Platz und fehlen nur in der Vorschau.'
   function paint(message=''){
+    cancelDrag?.()
     closeMenu?.()
     typing=false
     el('design-'+(plan.design||'white')).checked=true
-    for(const tone of accents)showAccent(tone,accent(tone))
+    for(const tone of paletteKeys)showColor(tone,paletteColor(tone))
     el('palette-reset').hidden=!plan.palette
     paintRooms()
     el('number').textContent=num(active)
@@ -1404,6 +1559,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
     reconcile(revision||unsaved()?plan:null)
   }
   function dismiss(){
+    cancelDrag?.()
     closeMenu?.()
     confirmation++
     if(picker.open){choice=null;picker.close()}
@@ -1411,6 +1567,7 @@ window.GKGalleryStudio=({server,media,ask,load,save,preview,publish,pendingCatal
   // A native dialog stays in the top layer even if its Studio tab is hidden.
   window.addEventListener('hashchange',dismiss)
   function destroy(){
+    cancelDrag?.()
     closeMenu?.()
     disposed=true
     clearTimeout(timer)
@@ -1485,12 +1642,11 @@ uniform vec3 eye;
 uniform vec2 resolution,marker;
 uniform float evening,level;
 uniform float cobalt;
-uniform vec3 cobaltPaint,clayPaint;
+uniform vec3 cobaltPaint,clayPaint,framePaint;
 uniform sampler2D lightmap, imageMap, reflection;
 uniform vec2 extent;
 uniform float mirror;
 out vec4 color;
-const vec3 frame=vec3(.114,.106,.094);
 float hash(vec2 p){
   vec3 p3=fract(vec3(p.xyx)*.1031);
   p3+=dot(p3,p3.yzx+33.33);
@@ -1696,7 +1852,7 @@ void main(){
     float dist=length(max(d,0.))+min(0.,max(d.x,d.y));
     alpha=.18*(1.-smoothstep(-.022,.072,dist))+.21*(1.-smoothstep(-.01,.022,dist));
     c=vec3(.105,.083,.065);
-  }else if(kind==8)c=frame+.047*max(n.y,0.);
+  }else if(kind==8)c=framePaint+.047*max(n.y,0.);
   else if(kind==9){
     // One face for photograph and rim. Filter the boundary over one screen
     // pixel so a distant, subpixel rim cannot blink between black and white.
@@ -1706,7 +1862,7 @@ void main(){
     c=texture(imageMap,p+.5).rgb;
     float fr=1.-abs(dot(view,n));
     c=mix(c,vec3(.86,.882,.90),.017+.072*fr*fr);
-    c=mix(frame,c,coverage.x*coverage.y);
+    c=mix(framePaint,c,coverage.x*coverage.y);
   }else c=vec3(.935,.927,.91);
   color=vec4(c,alpha);
 }`
@@ -1972,21 +2128,24 @@ function fitGalleryWall(maxW,maxH,group){
   return {width,height,gap,prints}
 }
 // Keep the original art-directed finishes at their exact shader values.
-// For custom swatches, invert displayLight at unit neutral illumination.
-// The actual daylight, texture, shadow and evening passes still shade them.
-const stockPaint={cobalt:[.006,.025,.108],clay:[.59,.166,.060]}
-function wallPaints(palette){
+const stockPaint={cobalt:[.006,.025,.108],clay:[.59,.166,.060],frame:[.114,.106,.094]}
+const stockSwatch={cobalt:'#243d70',clay:'#ce9069',frame:'#1d1b18'}
+function galleryPaints(palette){
   if(!palette||typeof palette!=='object'||Array.isArray(palette))return stockPaint
   const proto=Object.getPrototypeOf(palette)
   const entries=Object.entries(palette)
   if((proto!==null&&Object.getPrototypeOf(proto)!==null)||!entries.length||
-    !entries.every(([key,hex])=>(key==='cobalt'||key==='clay')&&typeof hex==='string'&&/^#[0-9a-f]{6}$/.test(hex)))
+    !entries.every(([key,hex])=>Object.hasOwn(stockPaint,key)&&typeof hex==='string'&&/^#[0-9a-f]{6}$/.test(hex)))
     return stockPaint
   const paints={...stockPaint}
   for(const [key,hex] of entries){
-    if(hex===(key==='cobalt'?'#243d70':'#ce9069'))continue
+    if(hex===stockSwatch[key])continue
     paints[key]=[1,3,5].map(i=>{
-      const t=(parseInt(hex.slice(i,i+2),16)/(255*1.075))**(1/.465)
+      const channel=parseInt(hex.slice(i,i+2),16)/255
+      // Frames composite directly with the photograph. Walls pass through
+      // displayLight, so invert it at neutral illumination for those paints.
+      if(key==='frame')return channel
+      const t=(channel/1.075)**(1/.465)
       return .39*t/(1-t)
     })
   }
@@ -1995,7 +2154,7 @@ function wallPaints(palette){
 function buildScene(bake,projects,design='white',galleryPlan=null,previewPalette){
   const hanging=publishedHanging(galleryPlan,projects)
   const cobalt=design==='cobalt'||hanging?.design==='cobalt'
-  const paints=wallPaints(hanging&&galleryPlan.version===2?galleryPlan.palette:previewPalette)
+  const paints=galleryPaints(hanging&&galleryPlan.version===2?galleryPlan.palette:previewPalette)
   // A published plan and the in-memory Studio preview supply the same
   // optional room colours. Missing paints retain the architecture's finish.
   const colors=(hanging&&galleryPlan.version===2?galleryPlan.rooms:rooms).map(({colors})=>
@@ -2071,7 +2230,7 @@ function buildScene(bake,projects,design='white',galleryPlan=null,previewPalette
     stops.push(r*steps)
     for(let i=1;i<steps;i++)if(groups[wallOrder[i]].length)stops.push(r*steps+i)
   }
-  const meter=cobalt||painted?wallMeter(draws,works,paints):null
+  const meter=cobalt||painted||paints.frame!==stockPaint.frame?wallMeter(draws,works,paints):null
   const startRoom=hanging&&works.length?works[0].room:0
   return {draws,works,walls,blocks,seats,labels,stops,cobalt,paints,meter,startRoom}
 }
@@ -2079,6 +2238,8 @@ function buildScene(bake,projects,design='white',galleryPlan=null,previewPalette
 // static mesh share a bounding box, so a ray in the galleries skips the
 // thousands of triangles on the curling stair. No GPU pixels are read back.
 function wallMeter(draws,works,paints){
+  const [r,g,b]=paints.frame
+  const frameLuma=paints.frame===stockPaint.frame?null:255*(.213*r+.715*g+.072*b)
   const batches=[],photos=new Map(works.map(work=>[work.key,work]))
   const stride=9,batch=16*6*stride
   for(const {vertices:v,textures,blend} of draws){
@@ -2132,7 +2293,7 @@ function wallMeter(draws,works,paints){
     if(work){
       const u=.5+((eye[0]+depth*dx-work.center[0])*work.right[0]+(eye[2]+depth*dz-work.center[2])*work.right[2])/work.w
       const v=.5-(h-work.center[1])/work.h
-      if(u<0||u>1||v<0||v>1)return 28
+      if(u<0||u>1||v<0||v>1)return frameLuma??28
       return work.luma?.[Math.min(15,Math.floor(v*16))*16+Math.min(15,Math.floor(u*16))]??218
     }
     // Match the friezes in the shader in floor-relative metres. Estimate
@@ -2151,7 +2312,8 @@ function wallMeter(draws,works,paints){
       return 255*1.075*(.213*tone(r)+.715*tone(g)+.072*tone(b))**.465
     }
     if(band)return 52
-    if([4,5,8,18,21,25,26,27].includes(kind))return 48
+    if(kind===8)return frameLuma??48
+    if([4,5,18,21,25,26,27].includes(kind))return 48
     if(kind===17||kind===22)return 151-94*evening
     if(kind>=30&&kind<=34)return 210-52*evening
     return 214-151*evening
@@ -2521,7 +2683,7 @@ function renderer(canvas,gl,scene,bake,media,invalidate,fail){
   for(const k of ['eye','lens','az','el','level','resolution','extent','mirror','lightmap','imageMap','reflection','marker','evening','cobalt'])
     loc[k]=gl.getUniformLocation(program,k)
   gl.uniform1f(loc.cobalt,scene.cobalt?1:0)
-  for(const key of ['cobalt','clay'])
+  for(const key of Object.keys(stockPaint))
     gl.uniform3fv(gl.getUniformLocation(program,key+'Paint'),scene.paints[key])
   gl.uniform1i(loc.lightmap,0);gl.uniform1i(loc.imageMap,1);gl.uniform1i(loc.reflection,2)
   const buffer=gl.createBuffer()
